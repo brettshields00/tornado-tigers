@@ -34,6 +34,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .shifts{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
 .shifts button{min-height:40px;padding:0;font-size:15px}
 .shifts button.h2{border-left:3px solid var(--acc)}
+.shifts button{position:relative}.shifts button.done{color:var(--dim)}.shifts .ck{position:absolute;top:1px;right:3px;font-size:11px;font-weight:800;color:var(--ok)}
 .shifts button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .timer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .clock{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -295,7 +296,7 @@ let WHO=false;
 function render(){
   const P=plan(),s=Math.min(S.step,7),cur=P[s],nx=P[s+1];
   $('when').innerHTML=esc(SHIFTS[s][0])+' <span>'+esc(SHIFTS[s][1])+'</span>';
-  $('shifts').innerHTML=SHIFTS.map((x,i)=>'<button data-s="'+i+'" class="'+(i>3?'h2':'')+'" aria-current="'+(i===s)+'" aria-label="Shift '+(i+1)+', '+x[0]+' '+x[1]+'">'+(i+1)+'</button>').join('');const fp=S.order.filter(x=>S.here.includes(x)),made=fp.filter(x=>S.ft[x]==='m').length,took=fp.filter(x=>S.ft[x]).length;$('foldFtSum').textContent=took?made+' of '+took+' made':'';$('ftsum').textContent=took?made+' of '+took+' made · tap Made or Missed for each player':'One each at halftime, in this order. Tap Made or Missed.';$('ftl').innerHTML=fp.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x)+'</span><button class="m" data-f="m" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='m')+'">Made</button><button class="x" data-f="x" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='x')+'">Missed</button></li>').join('');{const fp=S.order.filter(x=>S.here.includes(x)),mq={};fp.forEach(x=>mq[x]=0);P.forEach(r=>r.on.forEach(x=>mq[x]+=5));const v2=fp.map(x=>mq[x]),c=[];
+  $('shifts').innerHTML=SHIFTS.map((x,i)=>'<button data-s="'+i+'" class="'+(i>3?'h2':'')+(i<S.step?' done':'')+'" aria-current="'+(i===s&&S.step<8)+'" aria-label="Shift '+(i+1)+(i<S.step?', done':'')+'">'+(i<S.step?'<span class="ck">✓</span>':'')+(i+1)+'</button>').join('');const fp=S.order.filter(x=>S.here.includes(x)),made=fp.filter(x=>S.ft[x]==='m').length,took=fp.filter(x=>S.ft[x]).length;$('foldFtSum').textContent=took?made+' of '+took+' made':'';$('ftsum').textContent=took?made+' of '+took+' made · tap Made or Missed for each player':'One each at halftime, in this order. Tap Made or Missed.';$('ftl').innerHTML=fp.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x)+'</span><button class="m" data-f="m" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='m')+'">Made</button><button class="x" data-f="x" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='x')+'">Missed</button></li>').join('');{const fp=S.order.filter(x=>S.here.includes(x)),mq={};fp.forEach(x=>mq[x]=0);P.forEach(r=>r.on.forEach(x=>mq[x]+=5));const v2=fp.map(x=>mq[x]),c=[];
    let dbl=[];P.forEach((r,i)=>{r.off.forEach(x=>{if(i>0&&P[i-1].off.includes(x)&&!dbl.includes(x))dbl.push(x)})});
    const ibc={};fp.forEach(x=>ibc[x]=0);P.forEach(r=>r.ib.forEach(x=>ibc[x]++));const iv=fp.map(x=>ibc[x]);
    c.push(fp.length>=5?['ok',fp.length+' players here, enough for 5 on the court']:['warn','Only '+fp.length+' here: everyone plays the whole game']);
@@ -322,11 +323,11 @@ function render(){
    if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
    if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
   $('games').innerHTML=S.games.length?S.games.slice().reverse().map((g,i)=>'<details><summary>'+esc(g.title)+'</summary><pre>'+esc(g.text)+'</pre><button data-c="'+(S.games.length-1-i)+'">Copy</button> <button data-del="'+(S.games.length-1-i)+'">Delete</button></details>').join(''):'<p class="small" style="margin:0">No saved games yet.</p>';
-  $('court').innerHTML=cur.on.map(x=>cur.ib.includes(x)?'<li class="ib">'+esc(x)+jn(x)+'<span class="tag">Inbound · 2 bands</span></li>':'<li>'+esc(x)+jn(x)+'</li>').join('')||'<li>Tap who\'s here below</li>';
+  $('court').innerHTML=cur.on.map(x=>cur.ib.includes(x)?'<li class="ib"><span>'+esc(x)+jn(x)+'</span><span class="tag">Inbound · 2 bands</span></li>':'<li><span>'+esc(x)+jn(x)+'</span></li>').join('')||'<li>Tap who\'s here below</li>';
   if(nx){const inn=nx.on.filter(x=>!cur.on.includes(x)),out=cur.on.filter(x=>!nx.on.includes(x));
     $('next').innerHTML=(s===3?'<b>Halftime next:</b> free throws, switch baskets.<br>':'')+(inn.length?'<b>Going in:</b> '+inn.map(esc).join(', ')+'<br><b>Coming out:</b> '+out.map(esc).join(', ')+'<br>':'')+'<b>Next inbounders:</b> '+nx.ib.map(esc).join(' &amp; ')}
   else $('next').innerHTML='<b>Last shift.</b> Then handshake line and team cheer.';
-  $('back').disabled=s===0;$('fwd').textContent=s===7?'Done':'Next shift';$('fwd').disabled=s===7;
+  $('back').disabled=S.step===0;$('fwd').textContent=S.step>=8?'All 8 shifts done ✓':(s===7?'Finish shift 8 ✓':'Next shift ✓');$('fwd').disabled=S.step>=8;
 
   $('here').innerHTML=ROSTER.map(n=>'<button aria-pressed="'+S.here.includes(n)+'" data-n="'+esc(n)+'">'+esc(n)+jn(n)+'</button>').join('');
   const n=S.here.length,m={};S.here.forEach(x=>m[x]=0);P.forEach(r=>r.on.forEach(x=>m[x]+=5));
@@ -373,7 +374,7 @@ function tick(){const l=left(),m=Math.floor(Math.ceil(l)/60),sec=Math.ceil(l)%60
   const s=Math.min(S.step,7),hl=(3-(s%4))*300+l,hm=Math.floor(Math.ceil(hl)/60);$('half').textContent=(s<4?'1st':'2nd')+' half clock about '+hm+':'+String(Math.ceil(hl)%60).padStart(2,'0');
   $('go').textContent=S.t.run?'Pause':'Start';if(S.t.run&&l<=0&&!S.t.beeped){S.t.beeped=1;beep();save()}}
 let AC=null;function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.6)}catch(e){}}
-function setShift(i){const was=S.t.run;if(i===4&&S.step===3){$('foldFt').open=true}S.step=Math.max(0,Math.min(7,i));S.t={left:300,run:was,at:Date.now()};save();render();tick()}
+function setShift(i){const was=S.t.run;if(i===4&&S.step===3){$('foldFt').open=true}S.step=Math.max(0,Math.min(8,i));S.t={left:300,run:i>7?false:was,at:Date.now()};save();render();tick()}
 $('go').onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(S.t.run){S.t={left:left(),run:false,at:0}}else{S.t={left:left()>0?left():300,run:true,at:Date.now()}}save();tick()};
 $('t5').onclick=()=>{S.t={left:300,run:false,at:0};save();tick()};
 $('shifts').onclick=e=>{const b=e.target.closest('button');if(b)setShift(+b.dataset.s)};
