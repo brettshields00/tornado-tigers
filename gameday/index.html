@@ -24,7 +24,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 </head>
 <body>
 <main>
-<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h1>Game day</h1><p class="small" style="margin:2px 0 0">Two 20-min halves · sub every 5 min · two inbounders wear two bands</p></div><button class="mini" id="reset">Save &amp; new game</button></header>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h1>Game day</h1><p class="small" style="margin:2px 0 0">Two 20-min halves · sub every 5 min · two inbounders wear two bands</p></div><button class="mini" id="toSeason">Season</button></header>
 
 <style>
 #now{border:2px solid var(--acc)}
@@ -53,6 +53,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
 </style>
+<div id="gameView" style="display:grid;gap:14px">
 <section class="card">
   <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
   <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
@@ -85,7 +86,6 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:70px;border:1px solid
     <div class="team"><div class="n">Us</div><div class="v" id="us">0</div><div class="b"><button data-t="us" data-v="-1" aria-label="Us minus one">−1</button><button class="p" data-t="us" data-v="1">+1</button></div></div>
     <div class="team"><div class="n">Them</div><div class="v" id="them">0</div><div class="b"><button data-t="them" data-v="-1" aria-label="Them minus one">−1</button><button data-t="them" data-v="1">+1</button></div></div>
   </div>
-  <textarea id="notes" placeholder="Game notes: what worked, what to practice next"></textarea>
 </section>
 
 <style>
@@ -160,6 +160,41 @@ td b{color:var(--acc)}
   <p class="small" id="ftsum" style="margin:0 0 10px"></p>
   <ul class="ft" id="ftl"></ul>
 </section>
+
+<style>
+.fb{display:flex;flex-wrap:wrap;gap:8px}
+.fb label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
+.fb input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.fb label:has(input:checked){border-color:var(--acc);background:var(--acc2)}
+.submit{width:100%;min-height:56px;font-size:18px;margin-top:14px}
+</style>
+<section class="card">
+  <h2>Feedback</h2>
+  <p class="small" style="margin:0 0 8px">Went well</p>
+  <div class="fb" id="fbGood"></div>
+  <p class="small" style="margin:14px 0 8px">Work on next practice</p>
+  <div class="fb" id="fbWork"></div>
+  <textarea id="notes" placeholder="Anything else: standout moments, what to fix, notes for parents"></textarea>
+  <button class="p submit" id="reset">Submit game</button>
+  <p class="small" style="margin:8px 0 0">Saves everything (rotation, minutes, inbound turns, score, free throws, feedback) to the season, then opens the next game.</p>
+</section>
+</div>
+
+<style>
+.gl{display:grid;gap:10px}
+.gc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 14px;border-radius:14px;font-weight:400}
+.gc .num{font-size:22px;font-weight:800;color:var(--acc);width:1.4em;text-align:center}
+.gc .t{font-weight:700;font-size:17px}.gc .st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);white-space:nowrap}
+.gc.now{border:2px solid var(--acc)}.gc.done .st{color:var(--ok)}
+.gd{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:-4px}
+.gd[hidden]{display:none}.gd pre{white-space:pre-wrap;font:14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;margin:0 0 8px}
+</style>
+<div id="seasonView" hidden style="display:none;gap:14px">
+<section class="card">
+  <h2>Season</h2>
+  <p class="small" style="margin:0 0 12px" id="seasonSum"></p>
+  <div class="gl" id="gl"></div>
+</section>
 <style>
 .games{display:grid;gap:8px}
 .games details{background:var(--bg);border-radius:12px;padding:8px 12px}
@@ -167,11 +202,12 @@ td b{color:var(--acc)}
 .games pre{white-space:pre-wrap;font:14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;margin:8px 0}
 </style>
 <section class="card">
-  <h2>Saved games</h2>
-  <p class="small" style="margin:0 0 10px">Saved on this phone when you tap Save &amp; new game. Use Copy to keep a copy anywhere else (text it to yourself, or paste it to Claude).</p>
+  <h2>Saved game records</h2>
+  <p class="small" style="margin:0 0 10px">Saved on this device when you tap Submit game. Use Copy to keep a copy anywhere else (text it to yourself, or paste it to Claude).</p>
   <div class="games" id="games"></div>
   <p class="small" id="copymsg" style="margin:8px 0 0"></p>
 </section>
+</div>
 </main>
 
 <script>
@@ -182,8 +218,10 @@ const K='gd-rotation-v1';
 const GAMES=[["2026-12-05","10:30 AM","Coach Bigelow",1,"White"],["2026-12-12","10:00 AM","Coach Mendezona",2,"Blue"],["2027-01-09","9:30 AM","Coach Bigelow",1,"Blue"],["2027-01-16","10:00 AM","Coach Mendezona",2,"White"],["2027-01-23","10:30 AM","Coach Gascoigne",1,"White"],["2027-01-30","9:30 AM","Coach Gascoigne",1,"Blue"],["2027-02-06","10:00 AM","Coach Noriega",2,"White"],["2027-02-20","9:30 AM","Coach Mallapragada",1,"Blue"]];
 const autoGame=()=>{const t=today();const i=GAMES.findIndex(g=>g[0]>=t);return i<0?GAMES.length-1:i};
 const G=()=>{const g=GAMES[S.info.g]||GAMES[0];return {n:(S.info.g||0)+1,date:g[0],time:g[1],opp:g[2],court:g[3],jer:g[4]}};
+const GOOD=['Hustle','Passing','Spacing','Communication','Rebounding','Defense','Shooting','Sportsmanship'];
+const WORK=['Passing','Spacing','Moving without the ball','Communication','Rebounding','Defense: stance','Hustle back to pick-up line','Inbounding','Dribbling','Shooting form','Free throws','Listening'];
 const fmtD=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-let S={notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:300,run:false,at:0},order:["Remmi","Riley","Sophie","Soraya","Jovie","Amelia","Andie","Eva","Evelyn"],here:ROSTER.slice(),step:0};
+let S={fb:{},notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:300,run:false,at:0},order:["Remmi","Riley","Sophie","Soraya","Jovie","Amelia","Andie","Eva","Evelyn"],here:ROSTER.slice(),step:0};
 try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&Array.isArray(v.order))S=Object.assign(S,v)}catch(e){}
 ROSTER.forEach(n=>{if(!S.order.includes(n))S.order.push(n)});if(typeof S.info.g!=='number')S.info={g:autoGame()};
 const ME=Math.random().toString(36).slice(2);let DB=null,wt=null,lastAt=0;
@@ -223,6 +261,9 @@ function render(){
    $('seasonnote').textContent=ng?ng+' saved game'+(ng>1?'s':'')+' on this phone. Balance puts the lowest average minutes first so they get the extra 5; inbound turns also favor whoever has had fewest.':'No saved games yet. After today, Balance uses these totals to set up the next game.';
    $('stb').innerHTML=rows.map(x=>{const t=se[x];return '<tr><td>'+esc(x)+'</td><td>'+t.g+'</td><td>'+t.m+'</td><td>'+(t.g?Math.round(t.m/t.g):'–')+'</td><td>'+t.ib+'</td><td>'+(t.fta?t.ft+'/'+t.fta:'–')+'</td></tr>'}).join('')}
   $('us').textContent=S.sc.us;$('them').textContent=S.sc.them;
+  $('fbGood').innerHTML=GOOD.map(x=>'<label><input type="checkbox" data-fb="g:'+esc(x)+'"'+(S.fb['g:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
+  $('fbWork').innerHTML=WORK.map(x=>'<label><input type="checkbox" data-fb="w:'+esc(x)+'"'+(S.fb['w:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
+  renderSeason();
   {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp;$('gsub').textContent=fmtD(g.date)+' · '+g.time+' · Senior & Community Center, Court '+g.court+' · '+g.jer+' jerseys';
    if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
    if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
@@ -243,15 +284,24 @@ function render(){
   $('tb').innerHTML=P.map((r,i)=>'<tr class="'+(i===s?'cur':'')+'"><td style="white-space:nowrap"><b>'+(i+1)+'</b> <span class="small">'+(i<4?'1st ':'2nd ')+esc(SHIFTS[i][1].split('–')[0])+'</span></td><td>'+r.on.map(x=>r.ib.includes(x)?'<b>'+esc(x)+'</b>':esc(x)).join(', ')+'</td><td>'+r.ib.map(esc).join(' &amp; ')+'</td></tr>').join('');
   $('mins').innerHTML=S.order.filter(x=>S.here.includes(x)).map(x=>'<div><span>'+esc(x)+'</span><b>'+m[x]+' min</b></div>').join('');
 }
+function fbLines(){const g=Object.keys(S.fb).filter(k=>S.fb[k]&&k[0]==='g').map(k=>k.slice(2)),w=Object.keys(S.fb).filter(k=>S.fb[k]&&k[0]==='w').map(k=>k.slice(2));return ['','Went well: '+(g.join(', ')||'–'),'Work on: '+(w.join(', ')||'–')]}
+function show(v){const se=v==='season';$('seasonView').hidden=!se;$('gameView').hidden=se;$('seasonView').style.display=se?'grid':'none';$('gameView').style.display=se?'none':'grid';$('toSeason').textContent=se?'Game':'Season';try{location.hash=se?'season':'game'}catch(e){}window.scrollTo(0,0)}
+function renderSeason(){const t=today(),done=S.games.filter(x=>typeof x.g==='number');
+  $('seasonSum').textContent=done.length+' of '+GAMES.length+' games played · tap a game to open it';
+  $('gl').innerHTML=GAMES.map((x,i)=>{const sv=S.games.filter(y=>y.g===i).slice(-1)[0],isNow=i===S.info.g&&!sv,st=sv?'Final '+sv.score.us+'–'+sv.score.them:(x[0]<t?'Played, no record':(isNow?'Up next':'Upcoming'));
+    return '<button class="gc'+(sv?' done':'')+(isNow?' now':'')+'" data-g="'+i+'"><span class="num">'+(i+1)+'</span><span><span class="t">vs '+esc(x[2])+'</span><br><span class="small">'+esc(fmtD(x[0]))+' · '+esc(x[1])+' · Court '+x[3]+' · '+esc(x[4])+'</span></span><span class="st">'+esc(st)+'</span></button>'+(sv?'<div class="gd" hidden><pre>'+esc(sv.text)+'</pre></div>':'')}).join('')}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function summary(){const P=plan(),fp=S.order.filter(x=>S.here.includes(x)),m={},ib={};fp.forEach(x=>{m[x]=0;ib[x]=0});P.forEach(r=>{r.on.forEach(x=>m[x]+=5);r.ib.forEach(x=>ib[x]++)});
   const ft=fp.filter(x=>S.ft[x]),made=ft.filter(x=>S.ft[x]==='m');const gg=G(),opp=gg.opp,d=gg.date;
   const title=d+' vs '+opp+' · '+S.sc.us+'–'+S.sc.them;
   const L=['Game '+gg.n+': '+d+' '+gg.time+' vs '+opp+', Court '+gg.court+' ('+gg.jer+' jerseys)','Score (unofficial): Us '+S.sc.us+', Them '+S.sc.them,'Players: '+fp.length+' ('+fp.join(', ')+')','Absent: '+(S.order.filter(x=>!S.here.includes(x)).join(', ')||'none'),'',
    'Playing time and inbound turns:'].concat(fp.map(x=>'  '+x+': '+m[x]+' min, inbound '+ib[x]+'x'+(S.ft[x]?', free throw '+(S.ft[x]==='m'?'MADE':'missed'):'')),['','Free throws: '+made.length+' of '+ft.length+' made'+(made.length?' ('+made.join(', ')+')':''),'','Shifts:'],
-   P.map((r,i)=>'  '+(i+1)+'. '+SHIFTS[i][0]+' '+SHIFTS[i][1]+': '+r.on.join(', ')+' | inbound: '+r.ib.join(' & ')),S.notes?['','Notes: '+S.notes]:[]);
+   P.map((r,i)=>'  '+(i+1)+'. '+SHIFTS[i][0]+' '+SHIFTS[i][1]+': '+r.on.join(', ')+' | inbound: '+r.ib.join(' & ')),fbLines(),S.notes?['','Notes: '+S.notes]:[]);
   return {title,text:L.join('\n'),d}}
 document.querySelector('.score').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;S.sc[t]=Math.max(0,S.sc[t]+(+b.dataset.v));save();render()};
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.fb;if(!k)return;S.fb[k]=e.target.checked;save()});
+$('toSeason').onclick=()=>show($('gameView').hidden?'game':'season');
+$('gl').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;const i=+b.dataset.g,sv=S.games.some(y=>y.g===i);if(sv){const d=b.nextElementSibling;if(d)d.hidden=!d.hidden;return}S.info={g:i};save();render();show('game')};
 $('gsel').onchange=e=>{S.info={g:+e.target.value};save();render()};$('notes').oninput=e=>{S.notes=e.target.value;save()};
 $('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c){const t=S.games[+b.dataset.c].text;const ok=()=>{$('copymsg').textContent='Copied.'};try{navigator.clipboard.writeText(t).then(ok,()=>{$('copymsg').textContent='Copy blocked here: open the game and select the text instead.'})}catch(x){$('copymsg').textContent='Copy blocked here: select the text instead.'}}
@@ -273,8 +323,8 @@ $('here').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.
 $('ord').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S.order;let i,j;if(b.dataset.u){i=+b.dataset.u;j=i-1}else{i=+b.dataset.d;j=i+1}[o[i],o[j]]=[o[j],o[i]];save();render()};
 $('balance').onclick=()=>{const se=season(),avg=x=>se[x].g?se[x].m/se[x].g:0,idx=x=>S.order.indexOf(x);S.order=S.order.slice().sort((a,b)=>avg(a)-avg(b)||idx(a)-idx(b));S.step=0;save();render();tick();$('balance').textContent='Balanced ✓';setTimeout(()=>{$('balance').textContent='Balance order from past games'},2000)};
 $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
-let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to save';rt=setTimeout(()=>{rt=null;b.textContent='Save & new game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Save & new game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});S.sc={us:0,them:0};S.notes='';S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
-render();tick();
+let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});S.sc={us:0,them:0};S.notes='';S.fb={};setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
+render();tick();if(location.hash==='#season')show('season');
 if(window.claude&&window.claude.use){window.claude.use('db').then(db=>{if(!db){$('sync').textContent='Saved on this device (sign in to Claude to share live)';return}
   DB=db;$('sync').textContent='Live: connecting…';
   db.doc('live/state').onSnapshot(sn=>{if(!sn.exists){$('sync').textContent='Live: ready. Changes here show up for Coach Cameron too.';return}
