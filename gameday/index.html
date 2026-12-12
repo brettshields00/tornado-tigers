@@ -51,6 +51,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .game{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .game b{font-size:18px}.game .small{display:block}
 select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
+.focus{margin-top:10px;background:var(--acc2);border-radius:12px;padding:10px 12px}.focus b{font-size:14px}.focus ul{margin:4px 0 0;padding-left:18px;font-size:15px}.focus .small{font-size:12px}
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
 .live{margin-top:8px}.live input{font:inherit;font-size:14px;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);margin-top:4px}
 </style>
@@ -126,8 +127,9 @@ td b{color:var(--acc)}
 .finish{width:100%;min-height:56px;font-size:18px}
 </style>
 <section class="card">
-  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
+  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span><span class="small" id="gaddr"></span></div>
   <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
+  <div class="focus" id="focus"></div>
   <div class="sync" id="sync">Saved on this device</div>
   <div class="live" id="liveBox" hidden><button id="liveStart">Start live sharing with Cameron</button><div id="liveOn" hidden><span class="small">Live code <b id="liveCode"></b>. Text Cameron this link:</span><input id="liveLink" readonly aria-label="Live link"><div class="row" style="margin-top:6px"><button id="liveCopy">Copy link</button><button id="liveStop">Stop sharing</button></div></div></div>
 </section>
@@ -220,6 +222,17 @@ const ROSTER=["Amelia","Andie","Eva","Evelyn","Jovie","Remmi","Riley","Sophie","
 const SHIFTS=[["1st half","20:00–15:00"],["1st half","15:00–10:00"],["1st half","10:00–5:00"],["1st half","5:00–0:00"],["2nd half","20:00–15:00"],["2nd half","15:00–10:00"],["2nd half","10:00–5:00"],["2nd half","5:00–0:00"]];
 const K='gd-rotation-v1';
 const GAMES=[["2026-12-05","10:30 AM","Coach Bigelow",1,"White"],["2026-12-12","10:00 AM","Coach Mendezona",2,"Blue"],["2027-01-09","9:30 AM","Coach Bigelow",1,"Blue"],["2027-01-16","10:00 AM","Coach Mendezona",2,"White"],["2027-01-23","10:30 AM","Coach Gascoigne",1,"White"],["2027-01-30","9:30 AM","Coach Gascoigne",1,"Blue"],["2027-02-06","10:00 AM","Coach Noriega",2,"White"],["2027-02-20","9:30 AM","Coach Mallapragada",1,"Blue"]];
+const ADDR='Redmond Senior & Community Center, 8703 160th Ave NE, Redmond';
+const FOCUS=[
+ {src:'Practice 5 (Dec 1)',pts:['Wait at the pick-up line, then guard your buddy (matching wristband)','Inbound: one passes in, one catches, everyone else runs','Everybody touches the ball before a shot','Spread out, don\'t chase the ball']},
+ {src:'Practice 6 (Dec 8)',pts:['Shoot with your legs: sit in the chair, push up','Rebound with two hands, chin it, then shoot or pass','Find an empty spot; after you pass, move','Hustle back to the pick-up line on defense']},
+ {src:'Practice 8 (Jan 5), planned',pts:['Welcome back: dribbling, passing and shooting basics']},
+ {src:'Practice 9 (Jan 12), planned',pts:['Moving without the ball: spacing, pass and cut']},
+ {src:'Practice 10 (Jan 19), planned',pts:['Defense: stay between your player and the basket']},
+ {src:'Practice 11 (Jan 26), planned',pts:['Running the floor: get back on defense']},
+ {src:'Practice 12 (Feb 2), planned',pts:['Showcase: everything we have learned']},
+ {src:'Not planned yet',pts:[]}];
+const arrive=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/.exec(t);if(!m)return '';let h=+m[1]%12+(m[3]==='PM'?12:0),mm=+m[2]-15;if(mm<0){mm+=60;h--}const ap=h>=12?'PM':'AM';return ((h%12)||12)+':'+String(mm).padStart(2,'0')+' '+ap};
 const autoGame=()=>{const t=today();const i=GAMES.findIndex(g=>g[0]>=t);return i<0?GAMES.length-1:i};
 const G=()=>{const g=GAMES[S.info.g]||GAMES[0];return {n:(S.info.g||0)+1,date:g[0],time:g[1],opp:g[2],court:g[3],jer:g[4]}};
 const GOOD=['Hustle','Passing','Spacing','Communication','Rebounding','Defense','Shooting','Sportsmanship'];
@@ -273,7 +286,8 @@ function render(){
   $('fbGood').innerHTML=GOOD.map(x=>'<label><input type="checkbox" data-fb="g:'+esc(x)+'"'+(S.fb['g:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
   $('fbWork').innerHTML=WORK.map(x=>'<label><input type="checkbox" data-fb="w:'+esc(x)+'"'+(S.fb['w:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
   renderSeason();
-  {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp;$('gsub').textContent=fmtD(g.date)+' · '+g.time+' · Senior & Community Center, Court '+g.court+' · '+g.jer+' jerseys';
+  {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp;$('gsub').textContent=fmtD(g.date)+' · '+g.time+' tip-off · arrive by '+arrive(g.time)+' · Court '+g.court+' · '+g.jer+' jerseys';$('gaddr').textContent=ADDR;
+   {const F=FOCUS[S.info.g]||FOCUS[FOCUS.length-1];$('focus').innerHTML=F.pts.length?'<b>Remind the kids</b> <span class="small">from '+esc(F.src)+'</span><ul>'+F.pts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<b>Remind the kids</b><div class="small">Focus points will come from that week\'s practice.</div>'}
    if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
    if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
   $('games').innerHTML=S.games.length?S.games.slice().reverse().map((g,i)=>'<details><summary>'+esc(g.title)+'</summary><pre>'+esc(g.text)+'</pre><button data-c="'+(S.games.length-1-i)+'">Copy</button> <button data-del="'+(S.games.length-1-i)+'">Delete</button></details>').join(''):'<p class="small" style="margin:0">No saved games yet.</p>';
@@ -298,12 +312,12 @@ function show(v){const se=v==='season';$('seasonView').hidden=!se;$('gameView').
 function renderSeason(){const t=today(),done=S.games.filter(x=>typeof x.g==='number');
   $('seasonSum').textContent=done.length+' of '+GAMES.length+' games played · tap a game to open it';
   $('gl').innerHTML=GAMES.map((x,i)=>{const sv=S.games.filter(y=>y.g===i).slice(-1)[0],isNow=i===S.info.g&&!sv,st=sv?'Final '+sv.score.us+'–'+sv.score.them:(x[0]<t?'Played, no record':(isNow?'Up next':'Upcoming'));
-    return '<button class="gc'+(sv?' done':'')+(isNow?' now':'')+'" data-g="'+i+'"><span class="num">'+(i+1)+'</span><span><span class="t">vs '+esc(x[2])+'</span><br><span class="small">'+esc(fmtD(x[0]))+' · '+esc(x[1])+' · Court '+x[3]+' · '+esc(x[4])+'</span></span><span class="st">'+esc(st)+'</span></button>'+(sv?'<div class="gd" hidden><pre>'+esc(sv.text)+'</pre></div>':'')}).join('')}
+    return '<button class="gc'+(sv?' done':'')+(isNow?' now':'')+'" data-g="'+i+'"><span class="num">'+(i+1)+'</span><span><span class="t">vs '+esc(x[2])+'</span><br><span class="small">'+esc(fmtD(x[0]))+' · '+esc(x[1])+' (arrive '+esc(arrive(x[1]))+') · Court '+x[3]+' · '+esc(x[4])+'<br>Senior &amp; Community Center, 8703 160th Ave NE</span></span><span class="st">'+esc(st)+'</span></button>'+(sv?'<div class="gd" hidden><pre>'+esc(sv.text)+'</pre></div>':'')}).join('')}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function summary(){const P=plan(),fp=S.order.filter(x=>S.here.includes(x)),m={},ib={};fp.forEach(x=>{m[x]=0;ib[x]=0});P.forEach(r=>{r.on.forEach(x=>m[x]+=5);r.ib.forEach(x=>ib[x]++)});
   const ft=fp.filter(x=>S.ft[x]),made=ft.filter(x=>S.ft[x]==='m');const gg=G(),opp=gg.opp,d=gg.date;
   const title=d+' vs '+opp+' · '+S.sc.us+'–'+S.sc.them;
-  const L=['Game '+gg.n+': '+d+' '+gg.time+' vs '+opp+', Court '+gg.court+' ('+gg.jer+' jerseys)','Score (unofficial): Us '+S.sc.us+', Them '+S.sc.them,'Players: '+fp.length+' ('+fp.join(', ')+')','Absent: '+(S.order.filter(x=>!S.here.includes(x)).join(', ')||'none'),'',
+  const L=['Game '+gg.n+': '+d+' '+gg.time+' vs '+opp+', Court '+gg.court+' ('+gg.jer+' jerseys), '+ADDR,'Score (unofficial): Us '+S.sc.us+', Them '+S.sc.them,'Players: '+fp.length+' ('+fp.join(', ')+')','Absent: '+(S.order.filter(x=>!S.here.includes(x)).join(', ')||'none'),'',
    'Playing time and inbound turns:'].concat(fp.map(x=>'  '+x+': '+m[x]+' min, inbound '+ib[x]+'x'+(S.ft[x]?', free throw '+(S.ft[x]==='m'?'MADE':'missed'):'')),['','Free throws: '+made.length+' of '+ft.length+' made'+(made.length?' ('+made.join(', ')+')':''),'','Shifts:'],
    P.map((r,i)=>'  '+(i+1)+'. '+SHIFTS[i][0]+' '+SHIFTS[i][1]+': '+r.on.join(', ')+' | inbound: '+r.ib.join(' & ')),fbLines(),S.notes?['','Notes: '+S.notes]:[]);
   return {title,text:L.join('\n'),d}}
