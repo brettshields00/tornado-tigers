@@ -226,11 +226,22 @@ td b{color:var(--acc)}
 </section>
 <style>
 .tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tstats div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}.tstats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tstats span{font-size:12px;color:var(--dim)}
+.gin{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);margin:4px 0 10px}
 .games{display:grid;gap:8px}
 .games details{background:var(--bg);border-radius:12px;padding:8px 12px}
 .games summary{cursor:pointer;font-weight:700;min-height:32px}
 .games pre{white-space:pre-wrap;font:14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;margin:8px 0}
 </style>
+<section class="card">
+  <h2>GitHub backup</h2>
+  <p class="small" style="margin:0 0 8px" id="ghStat">Off. Add your private repo and access key to back up every game you submit.</p>
+  <details id="ghSet"><summary class="small" style="cursor:pointer;font-weight:700">Set up</summary>
+   <label class="small">Repo<input id="ghRepo" class="gin" value="brettshields00/tornado-tigers-records" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+   <label class="small">Access key<input id="ghKey" class="gin" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+   <div class="row"><button class="p" id="ghSave">Save &amp; test</button><button id="ghForget">Remove key</button></div>
+  </details>
+  <div class="row"><button id="ghPush">Back up now</button><button id="ghPull">Restore from GitHub</button></div>
+</section>
 <section class="card">
   <h2>Saved game records</h2>
   <p class="small" style="margin:0 0 10px">Saved on this device when you tap Submit game. Use Copy to keep a copy anywhere else (text it to yourself, or paste it to Claude).</p>
@@ -392,7 +403,22 @@ $('checks').onclick=e=>{if(e.target.closest('[data-bal]'))balanceOrder()};
 $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
 let so=null;$('startOver').onclick=()=>{const b=$('startOver');if(!so){b.textContent='Tap again to clear this game';b.style.color='var(--acc)';so=setTimeout(()=>{so=null;b.textContent='Start over: clear this game';b.style.color=''},3000);return}clearTimeout(so);so=null;b.textContent='Start over: clear this game';b.style.color='';
   S.sc={us:0,them:0};S.sl=[];S.ft={};S.notes='';S.fb={};S.ready=false;S.step=0;S.t={left:300,run:false,at:0};S.here=ROSTER.slice();WHO=false;$('finPanel').hidden=true;$('finBtn').hidden=false;$('foldBefore').open=true;$('foldGame').open=true;try{$('notes').value=''}catch(e){}save();render();tick();window.scrollTo(0,0)};
-let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff,pts:(()=>{const o={};S.sl.forEach(x=>{if(x)o[x]=(o[x]||0)+1});return o})()});S.sl=[];$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};S.ready=false;$('foldBefore').open=true;setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
+const GH={get(){try{return JSON.parse(localStorage.getItem('gd-gh')||'null')}catch(e){return null}},set(v){try{v?localStorage.setItem('gd-gh',JSON.stringify(v)):localStorage.removeItem('gd-gh')}catch(e){}}};
+const b64=t=>btoa(unescape(encodeURIComponent(t))),unb64=t=>decodeURIComponent(escape(atob(t.replace(/\s/g,''))));
+function ghMsg(t){$('ghStat').textContent=t}
+async function ghReq(path,opt){const c=GH.get();if(!c||!c.key)throw new Error('No access key');const r=await fetch('https://api.github.com/repos/'+c.repo+'/contents/'+path,Object.assign({},opt,{headers:{'Authorization':'Bearer '+c.key,'Accept':'application/vnd.github+json'}}));return r}
+async function ghPush(){const c=GH.get();if(!c||!c.key){ghMsg('Off. Add your access key under Set up.');return false}ghMsg('Backing up…');
+  try{let sha;const g=await ghReq('season.json');if(g.status===200){const j=await g.json();sha=j.sha;try{const d=JSON.parse(unb64(j.content));let n=0;(d.games||[]).forEach(x=>{if(!S.games.some(y=>y.g===x.g&&y.saved===x.saved)){S.games.push(x);n++}});if(n){S.games.sort((a,b)=>(a.g-b.g)||(a.saved-b.saved));save();render()}}catch(e){}}else if(g.status!==404)throw new Error('GitHub said '+g.status);
+   const body={message:'Season update '+new Date().toISOString().slice(0,16),content:b64(JSON.stringify({updated:new Date().toISOString(),games:S.games,order:S.order},null,1))};if(sha)body.sha=sha;
+   const p=await ghReq('season.json',{method:'PUT',body:JSON.stringify(body)});if(!p.ok)throw new Error('GitHub said '+p.status);
+   const t=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});c.last=t;GH.set(c);ghMsg('On · last backup '+t+' · '+S.games.length+' games saved to '+c.repo);return true}
+  catch(e){ghMsg('Backup failed ('+e.message+'). Saved on this phone; tap Back up now to retry.');return false}}
+async function ghPull(){ghMsg('Restoring…');try{const g=await ghReq('season.json');if(!g.ok)throw new Error(g.status===404?'no backup yet':'GitHub said '+g.status);const d=JSON.parse(unb64((await g.json()).content));let n=0;(d.games||[]).forEach(x=>{if(!S.games.some(y=>y.g===x.g&&y.saved===x.saved)){S.games.push(x);n++}});S.games.sort((a,b)=>(a.g-b.g)||(a.saved-b.saved));save();render();ghMsg('Restored · '+n+' new game'+(n===1?'':'s')+' added from GitHub')}catch(e){ghMsg('Restore failed ('+e.message+')')}}
+{const c=GH.get();if(c){$('ghRepo').value=c.repo;ghMsg(c.key?'On · backs up to '+c.repo+(c.last?' · last '+c.last:''):'Off. Add your access key under Set up.')}}
+$('ghSave').onclick=async()=>{const repo=$('ghRepo').value.trim(),key=$('ghKey').value.trim()||(GH.get()||{}).key;if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!key){ghMsg('Enter the repo (owner/name) and the access key.');return}GH.set({repo,key});$('ghKey').value='';if(await ghPush())$('ghSet').open=false};
+$('ghForget').onclick=()=>{GH.set(null);$('ghKey').value='';ghMsg('Off. Key removed from this phone.')};
+$('ghPush').onclick=ghPush;$('ghPull').onclick=ghPull;
+let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff,pts:(()=>{const o={};S.sl.forEach(x=>{if(x)o[x]=(o[x]||0)+1});return o})()});S.sl=[];$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};S.ready=false;$('foldBefore').open=true;setTimeout(()=>show('season'),0);setTimeout(ghPush,50);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
 render();tick();
 {const m=/^#live-([a-z0-9]{6,16})$/.exec(location.hash);try{if(m){localStorage.setItem('gd-room',m[1]);history.replaceState(null,'',location.pathname)}ROOM=localStorage.getItem('gd-room')}catch(e){ROOM=m?m[1]:null}}
 function liveUI(){const can=!(window.claude&&window.claude.use);$('liveBox').hidden=!can;$('liveStart').hidden=!!ROOM;$('liveOn').hidden=!ROOM;$('gLive').hidden=!ROOM;if(ROOM){$('liveCode').textContent=ROOM.toUpperCase();$('liveLink').value=location.origin+location.pathname+'#live-'+ROOM}}
