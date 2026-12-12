@@ -54,24 +54,6 @@ select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
 </style>
 <div id="gameView" style="display:grid;gap:14px">
-<section class="card">
-  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
-  <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
-  <div class="sync" id="sync">Saved on this device</div>
-</section>
-
-<section class="card" id="now" aria-live="polite">
-  <div class="top"><div class="when" id="when"></div></div>
-  <div class="shifts" id="shifts" role="group" aria-label="Jump to shift"></div>
-  <div class="timer"><div><div class="clock" id="clock">5:00</div><div class="small" id="half"></div></div>
-    <div class="tbtns"><button class="p" id="go">Start</button><button id="t5">Reset 5:00</button></div></div>
-  <ul class="court" id="court"></ul>
-  <div class="next" id="next"></div>
-  <div class="nav"><button id="back">Back</button><button class="p" id="fwd">Next shift</button></div>
-</section>
-
-
-
 <style>
 .score{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .team{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
@@ -81,25 +63,12 @@ select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);
 .team .b button{min-height:48px;padding:0;font-size:18px}
 textarea{font:inherit;font-size:16px;width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);margin-top:10px}
 </style>
-<section class="card">
-  <div class="score">
-    <div class="team"><div class="n">Us</div><div class="v" id="us">0</div><div class="b"><button data-t="us" data-v="-1" aria-label="Us minus one">−1</button><button class="p" data-t="us" data-v="1">+1</button></div></div>
-    <div class="team"><div class="n">Them</div><div class="v" id="them">0</div><div class="b"><button data-t="them" data-v="-1" aria-label="Them minus one">−1</button><button data-t="them" data-v="1">+1</button></div></div>
-  </div>
-</section>
-
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{font-weight:600}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 </style>
-<section class="card">
-  <h2>Who's here?</h2>
-  <div class="chips" id="here"></div>
-  <p class="small" id="sum" style="margin:10px 0 0"></p>
-</section>
-
 <style>
 .checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:15px}
@@ -107,15 +76,6 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:70px;border:1px solid
 .checks li.ok i{color:var(--ok)}.checks li.warn i{color:var(--acc)}
 .season td:nth-child(n+2),.season th:nth-child(n+2){text-align:right}
 </style>
-<section class="card">
-  <h2>Pre-flight check</h2>
-  <ul class="checks" id="checks"></ul>
-  <h2 style="margin-top:16px">Season so far</h2>
-  <p class="small" style="margin:0 0 6px" id="seasonnote"></p>
-  <div class="scroll"><table class="season"><thead><tr><th>Player</th><th>Games</th><th>Min</th><th>Avg</th><th>Inbound</th><th>FT</th></tr></thead><tbody id="stb"></tbody></table></div>
-  <div class="row"><button class="p" id="balance">Balance order from past games</button></div>
-</section>
-
 <style>
 .ord{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:n}
 .ord li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--bg)}
@@ -123,13 +83,6 @@ textarea{font:inherit;font-size:16px;width:100%;min-height:70px;border:1px solid
 .ord li span{flex:1;font-weight:600}.ord li.out{opacity:.45}
 .ord button{min-height:40px;min-width:44px;padding:4px 10px}
 </style>
-<section class="card">
-  <h2>Order</h2>
-  <p class="small" style="margin:0 0 10px">The first players in the order get the extra 5 minutes when minutes can't split evenly. Move last game's 20-minute kids to the top.</p>
-  <ol class="ord" id="ord"></ol>
-  <div class="row"><button id="rotate">Move top 4 to the bottom</button></div>
-</section>
-
 <style>
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -140,12 +93,6 @@ td b{color:var(--acc)}
 .mins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:12px}
 .mins div{background:var(--bg);border-radius:10px;padding:6px 10px;display:flex;justify-content:space-between;font-size:14px}
 </style>
-<section class="card">
-  <h2>Full game</h2>
-  <div class="scroll"><table><thead><tr><th>Shift</th><th>On the court</th><th>Inbound</th></tr></thead><tbody id="tb"></tbody></table></div>
-  <div class="mins" id="mins"></div>
-</section>
-
 <style>
 .ft{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .ft li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--bg)}
@@ -155,12 +102,6 @@ td b{color:var(--acc)}
 .ft button.x[aria-pressed=true]{background:var(--dim);border-color:var(--dim);color:#fff}
 .hist{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--dim)}
 </style>
-<section class="card">
-  <h2>Halftime free throws</h2>
-  <p class="small" id="ftsum" style="margin:0 0 10px"></p>
-  <ul class="ft" id="ftl"></ul>
-</section>
-
 <style>
 .fb{display:flex;flex-wrap:wrap;gap:8px}
 .fb label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
@@ -168,14 +109,65 @@ td b{color:var(--acc)}
 .fb label:has(input:checked){border-color:var(--acc);background:var(--acc2)}
 .submit{width:100%;min-height:56px;font-size:18px;margin-top:14px}
 </style>
+<style>
+.fold{padding:0}
+.fold summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;min-height:56px;cursor:pointer}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"+";font-weight:800;font-size:22px;color:var(--acc);margin-left:4px}
+.fold[open] summary::after{content:"−"}
+.ft2{font-weight:700;font-size:18px}
+.fold summary .small{margin-left:auto;text-align:right}
+.fbody{padding:0 16px 16px}
+.fbody h3{font-size:15px;margin:14px 0 8px}.fbody h3:first-child{margin-top:0}
+#finPanel[hidden]{display:none}
+.finish{width:100%;min-height:56px;font-size:18px}
+</style>
 <section class="card">
-  <h2>Feedback</h2>
+  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
+  <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
+  <div class="sync" id="sync">Saved on this device</div>
+</section>
+<section class="card" id="now" aria-live="polite">
+  <div class="top"><div class="when" id="when"></div></div>
+  <div class="shifts" id="shifts" role="group" aria-label="Jump to shift"></div>
+  <div class="timer"><div><div class="clock" id="clock">5:00</div><div class="small" id="half"></div></div>
+    <div class="tbtns"><button class="p" id="go">Start</button><button id="t5">Reset 5:00</button></div></div>
+  <ul class="court" id="court"></ul>
+  <div class="next" id="next"></div>
+  <div class="nav"><button id="back">Back</button><button class="p" id="fwd">Next shift</button></div>
+</section>
+<section class="card">
+  <div class="score">
+    <div class="team"><div class="n">Us</div><div class="v" id="us">0</div><div class="b"><button data-t="us" data-v="-1" aria-label="Us minus one">−1</button><button class="p" data-t="us" data-v="1">+1</button></div></div>
+    <div class="team"><div class="n">Them</div><div class="v" id="them">0</div><div class="b"><button data-t="them" data-v="-1" aria-label="Them minus one">−1</button><button data-t="them" data-v="1">+1</button></div></div>
+  </div>
+</section>
+<details class="card fold" id="foldFt"><summary><span class="ft2">Halftime free throws</span><span class="small" id="foldFtSum"></span></summary><div class="fbody">
+  <p class="small" id="ftsum" style="margin:0 0 10px"></p>
+  <ul class="ft" id="ftl"></ul>
+</div></details>
+<details class="card fold" id="foldBefore"><summary><span class="ft2">Before the game</span><span class="small" id="foldBeforeSum"></span></summary><div class="fbody"><h3>Who's here?</h3>
+  <div class="chips" id="here"></div>
+  <p class="small" id="sum" style="margin:10px 0 0"></p>
+<h3>Pre-flight check</h3>
+  <ul class="checks" id="checks"></ul>
+<h3>Order</h3>
+  <p class="small" style="margin:0 0 10px">The first players in the order get the extra 5 minutes when minutes can't split evenly. Move last game's 20-minute kids to the top.</p>
+  <ol class="ord" id="ord"></ol>
+  <div class="row"><button id="rotate">Move top 4 to the bottom</button></div>
+</div></details>
+<details class="card fold" id="foldFull"><summary><span class="ft2">Full game &amp; minutes</span><span class="small" id="foldFullSum"></span></summary><div class="fbody">
+  <div class="scroll"><table><thead><tr><th>Shift</th><th>On the court</th><th>Inbound</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="mins" id="mins"></div>
+</div></details>
+<button class="finish p" id="finBtn">Finish game</button>
+<section class="card" id="finPanel" hidden><h2>Finish game</h2>
   <p class="small" style="margin:0 0 8px">Went well</p>
   <div class="fb" id="fbGood"></div>
   <p class="small" style="margin:14px 0 8px">Work on next practice</p>
   <div class="fb" id="fbWork"></div>
   <textarea id="notes" placeholder="Anything else: standout moments, what to fix, notes for parents"></textarea>
-  <button class="p submit" id="reset">Submit game</button>
+  <div class="row"><button class="p submit" id="reset" style="flex:2">Submit game</button><button class="submit" id="cancelFin" style="flex:1">Back to game</button></div>
   <p class="small" style="margin:8px 0 0">Saves everything (rotation, minutes, inbound turns, score, free throws, feedback) to the season, then opens the next game.</p>
 </section>
 </div>
@@ -194,6 +186,11 @@ td b{color:var(--acc)}
   <h2>Season</h2>
   <p class="small" style="margin:0 0 12px" id="seasonSum"></p>
   <div class="gl" id="gl"></div>
+</section>
+<section class="card">  <h2>Season so far</h2>
+  <p class="small" style="margin:0 0 6px" id="seasonnote"></p>
+  <div class="scroll"><table class="season"><thead><tr><th>Player</th><th>Games</th><th>Min</th><th>Avg</th><th>Inbound</th><th>FT</th></tr></thead><tbody id="stb"></tbody></table></div>
+  <div class="row"><button class="p" id="balance">Balance order from past games</button></div>
 </section>
 <style>
 .games{display:grid;gap:8px}
@@ -245,7 +242,7 @@ function plan(){
 function render(){
   const P=plan(),s=Math.min(S.step,7),cur=P[s],nx=P[s+1];
   $('when').innerHTML=esc(SHIFTS[s][0])+' <span>'+esc(SHIFTS[s][1])+'</span>';
-  $('shifts').innerHTML=SHIFTS.map((x,i)=>'<button data-s="'+i+'" class="'+(i>3?'h2':'')+'" aria-current="'+(i===s)+'" aria-label="Shift '+(i+1)+', '+x[0]+' '+x[1]+'">'+(i+1)+'</button>').join('');const fp=S.order.filter(x=>S.here.includes(x)),made=fp.filter(x=>S.ft[x]==='m').length,took=fp.filter(x=>S.ft[x]).length;$('ftsum').textContent=took?made+' of '+took+' made · tap Made or Missed for each player':'One each at halftime, in this order. Tap Made or Missed.';$('ftl').innerHTML=fp.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x)+'</span><button class="m" data-f="m" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='m')+'">Made</button><button class="x" data-f="x" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='x')+'">Missed</button></li>').join('');{const fp=S.order.filter(x=>S.here.includes(x)),mq={};fp.forEach(x=>mq[x]=0);P.forEach(r=>r.on.forEach(x=>mq[x]+=5));const v2=fp.map(x=>mq[x]),c=[];
+  $('shifts').innerHTML=SHIFTS.map((x,i)=>'<button data-s="'+i+'" class="'+(i>3?'h2':'')+'" aria-current="'+(i===s)+'" aria-label="Shift '+(i+1)+', '+x[0]+' '+x[1]+'">'+(i+1)+'</button>').join('');const fp=S.order.filter(x=>S.here.includes(x)),made=fp.filter(x=>S.ft[x]==='m').length,took=fp.filter(x=>S.ft[x]).length;$('foldFtSum').textContent=took?made+' of '+took+' made':'';$('ftsum').textContent=took?made+' of '+took+' made · tap Made or Missed for each player':'One each at halftime, in this order. Tap Made or Missed.';$('ftl').innerHTML=fp.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x)+'</span><button class="m" data-f="m" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='m')+'">Made</button><button class="x" data-f="x" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='x')+'">Missed</button></li>').join('');{const fp=S.order.filter(x=>S.here.includes(x)),mq={};fp.forEach(x=>mq[x]=0);P.forEach(r=>r.on.forEach(x=>mq[x]+=5));const v2=fp.map(x=>mq[x]),c=[];
    let dbl=[];P.forEach((r,i)=>{r.off.forEach(x=>{if(i>0&&P[i-1].off.includes(x)&&!dbl.includes(x))dbl.push(x)})});
    const ibc={};fp.forEach(x=>ibc[x]=0);P.forEach(r=>r.ib.forEach(x=>ibc[x]++));const iv=fp.map(x=>ibc[x]);
    c.push(fp.length>=5?['ok',fp.length+' players here, enough for 5 on the court']:['warn','Only '+fp.length+' here: everyone plays the whole game']);
@@ -256,7 +253,7 @@ function render(){
    const se=season(),hi=Math.max(...v2),extra=fp.filter(x=>mq[x]===hi&&hi>Math.min(...v2)),avg=x=>se[x].g?se[x].m/se[x].g:0;
    if(extra.length&&S.games.some(g=>g.mins)){const owed=fp.filter(x=>!extra.includes(x)&&avg(x)<Math.max(...extra.map(avg)));c.push(owed.length?['warn','Extra 5 min goes to '+extra.join(', ')+', but '+owed.join(', ')+' average less this season. Tap Balance.']:['ok','Extra 5 min goes to players who have averaged less this season'])}
    {const g=G();c.push(['ok','Game '+g.n+': '+g.time+' vs '+g.opp+', Court '+g.court+', '+g.jer+' jerseys'])}}
-   $('checks').innerHTML=c.map(x=>'<li class="'+x[0]+'"><i>'+(x[0]==='ok'?'✓':'!')+'</i><span>'+esc(x[1])+'</span></li>').join('');
+   {const w=c.filter(x=>x[0]!=='ok').length;$('foldBeforeSum').textContent=fp.length+' here · '+(w?w+' to check':'all set ✓');$('foldFullSum').textContent=fp.length?Math.min(...v2)+'–'+Math.max(...v2)+' min each':'';}$('checks').innerHTML=c.map(x=>'<li class="'+x[0]+'"><i>'+(x[0]==='ok'?'✓':'!')+'</i><span>'+esc(x[1])+'</span></li>').join('');
    const se=season(),ng=S.games.filter(g=>g.mins).length,rows=S.order.filter(x=>se[x].g||S.here.includes(x));
    $('seasonnote').textContent=ng?ng+' saved game'+(ng>1?'s':'')+' on this phone. Balance puts the lowest average minutes first so they get the extra 5; inbound turns also favor whoever has had fewest.':'No saved games yet. After today, Balance uses these totals to set up the next game.';
    $('stb').innerHTML=rows.map(x=>{const t=se[x];return '<tr><td>'+esc(x)+'</td><td>'+t.g+'</td><td>'+t.m+'</td><td>'+(t.g?Math.round(t.m/t.g):'–')+'</td><td>'+t.ib+'</td><td>'+(t.fta?t.ft+'/'+t.fta:'–')+'</td></tr>'}).join('')}
@@ -300,6 +297,8 @@ function summary(){const P=plan(),fp=S.order.filter(x=>S.here.includes(x)),m={},
   return {title,text:L.join('\n'),d}}
 document.querySelector('.score').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;S.sc[t]=Math.max(0,S.sc[t]+(+b.dataset.v));save();render()};
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.fb;if(!k)return;S.fb[k]=e.target.checked;save()});
+$('finBtn').onclick=()=>{$('finPanel').hidden=false;$('finBtn').hidden=true;$('finPanel').scrollIntoView({behavior:'smooth',block:'start'})};
+$('cancelFin').onclick=()=>{$('finPanel').hidden=true;$('finBtn').hidden=false};
 $('toSeason').onclick=()=>show($('gameView').hidden?'game':'season');
 $('gl').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;const i=+b.dataset.g,sv=S.games.some(y=>y.g===i);if(sv){const d=b.nextElementSibling;if(d)d.hidden=!d.hidden;return}S.info={g:i};save();render();show('game')};
 $('gsel').onchange=e=>{S.info={g:+e.target.value};save();render()};$('notes').oninput=e=>{S.notes=e.target.value;save()};
@@ -311,7 +310,7 @@ function tick(){const l=left(),m=Math.floor(Math.ceil(l)/60),sec=Math.ceil(l)%60
   const s=Math.min(S.step,7),hl=(3-(s%4))*300+l,hm=Math.floor(Math.ceil(hl)/60);$('half').textContent=(s<4?'1st':'2nd')+' half clock about '+hm+':'+String(Math.ceil(hl)%60).padStart(2,'0');
   $('go').textContent=S.t.run?'Pause':'Start';if(S.t.run&&l<=0&&!S.t.beeped){S.t.beeped=1;beep();save()}}
 let AC=null;function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.6)}catch(e){}}
-function setShift(i){const was=S.t.run;S.step=Math.max(0,Math.min(7,i));S.t={left:300,run:was,at:Date.now()};save();render();tick()}
+function setShift(i){const was=S.t.run;if(i===4&&S.step===3){$('foldFt').open=true}S.step=Math.max(0,Math.min(7,i));S.t={left:300,run:was,at:Date.now()};save();render();tick()}
 $('go').onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(S.t.run){S.t={left:left(),run:false,at:0}}else{S.t={left:left()>0?left():300,run:true,at:Date.now()}}save();tick()};
 $('t5').onclick=()=>{S.t={left:300,run:false,at:0};save();tick()};
 $('shifts').onclick=e=>{const b=e.target.closest('button');if(b)setShift(+b.dataset.s)};
@@ -323,7 +322,7 @@ $('here').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.
 $('ord').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S.order;let i,j;if(b.dataset.u){i=+b.dataset.u;j=i-1}else{i=+b.dataset.d;j=i+1}[o[i],o[j]]=[o[j],o[i]];save();render()};
 $('balance').onclick=()=>{const se=season(),avg=x=>se[x].g?se[x].m/se[x].g:0,idx=x=>S.order.indexOf(x);S.order=S.order.slice().sort((a,b)=>avg(a)-avg(b)||idx(a)-idx(b));S.step=0;save();render();tick();$('balance').textContent='Balanced ✓';setTimeout(()=>{$('balance').textContent='Balance order from past games'},2000)};
 $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
-let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});S.sc={us:0,them:0};S.notes='';S.fb={};setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
+let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
 render();tick();if(location.hash==='#season')show('season');
 if(window.claude&&window.claude.use){window.claude.use('db').then(db=>{if(!db){$('sync').textContent='Saved on this device (sign in to Claude to share live)';return}
   DB=db;$('sync').textContent='Live: connecting…';
