@@ -190,6 +190,8 @@ td b{color:var(--acc)}
 </div></details>
 <p class="phase">3 · After the game</p>
 <button class="finish p" id="finBtn">Post-game check-out</button>
+<button class="finish" id="startOver" style="min-height:48px;font-size:16px;color:var(--dim)">Start over: clear this game</button>
+<p class="small" style="margin:-6px 2px 0;text-align:center">Clears score, who scored, shifts, timer, free throws and notes. Keeps the order and saved games.</p>
 <section class="card" id="finPanel" hidden><h2>Post-game check-out</h2>
   <p class="small" style="margin:0 0 8px">Went well</p>
   <div class="fb" id="fbGood"></div>
@@ -388,6 +390,8 @@ function balanceOrder(){const se=season(),avg=x=>se[x].g?se[x].m/se[x].g:0,last=
 $('balance').onclick=()=>{balanceOrder();$('balance').textContent='Balanced ✓';setTimeout(()=>{$('balance').textContent='Balance order from past games'},2000)};
 $('checks').onclick=e=>{if(e.target.closest('[data-bal]'))balanceOrder()};
 $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
+let so=null;$('startOver').onclick=()=>{const b=$('startOver');if(!so){b.textContent='Tap again to clear this game';b.style.color='var(--acc)';so=setTimeout(()=>{so=null;b.textContent='Start over: clear this game';b.style.color=''},3000);return}clearTimeout(so);so=null;b.textContent='Start over: clear this game';b.style.color='';
+  S.sc={us:0,them:0};S.sl=[];S.ft={};S.notes='';S.fb={};S.ready=false;S.step=0;S.t={left:300,run:false,at:0};S.here=ROSTER.slice();WHO=false;$('finPanel').hidden=true;$('finBtn').hidden=false;$('foldBefore').open=true;$('foldGame').open=true;try{$('notes').value=''}catch(e){}save();render();tick();window.scrollTo(0,0)};
 let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff,pts:(()=>{const o={};S.sl.forEach(x=>{if(x)o[x]=(o[x]||0)+1});return o})()});S.sl=[];$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};S.ready=false;$('foldBefore').open=true;setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
 render();tick();
 {const m=/^#live-([a-z0-9]{6,16})$/.exec(location.hash);try{if(m){localStorage.setItem('gd-room',m[1]);history.replaceState(null,'',location.pathname)}ROOM=localStorage.getItem('gd-room')}catch(e){ROOM=m?m[1]:null}}
