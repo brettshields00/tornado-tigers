@@ -52,6 +52,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .game b{font-size:18px}.game .small{display:block}
 select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
+.live{margin-top:8px}.live input{font:inherit;font-size:14px;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);margin-top:4px}
 </style>
 <div id="gameView" style="display:grid;gap:14px">
 <style>
@@ -126,6 +127,7 @@ td b{color:var(--acc)}
   <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
   <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
   <div class="sync" id="sync">Saved on this device</div>
+  <div class="live" id="liveBox" hidden><button id="liveStart">Start live sharing with Cameron</button><div id="liveOn" hidden><span class="small">Live code <b id="liveCode"></b>. Text Cameron this link:</span><input id="liveLink" readonly aria-label="Live link"><div class="row" style="margin-top:6px"><button id="liveCopy">Copy link</button><button id="liveStop">Stop sharing</button></div></div></div>
 </section>
 <section class="card" id="now" aria-live="polite">
   <div class="top"><div class="when" id="when"></div></div>
@@ -222,7 +224,12 @@ let S={fb:{},notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:30
 try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&Array.isArray(v.order))S=Object.assign(S,v)}catch(e){}
 ROSTER.forEach(n=>{if(!S.order.includes(n))S.order.push(n)});if(typeof S.info.g!=='number')S.info={g:autoGame()};
 const ME=Math.random().toString(36).slice(2);let DB=null,wt=null,lastAt=0;
+let ROOM=null,rt2=null,ES=null;
+const liveState=()=>{const o={};['order','here','step','t','sc','ft','info','notes','fb'].forEach(k=>o[k]=S[k]);return o};
+function relayPub(){if(!ROOM)return;clearTimeout(rt2);rt2=setTimeout(()=>{const body=JSON.stringify({by:ME,at:lastAt,s:liveState()});
+  fetch('https://ntfy.sh/tt-gameday-'+ROOM,{method:'POST',body}).then(r=>{$('sync').textContent=r.ok?'Live: shared '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Live: relay busy, will retry on next tap'}).catch(()=>{$('sync').textContent='Live: offline, saved on this device'})},600)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+  if(ROOM){lastAt=Date.now();relayPub()}
   if(DB){lastAt=Date.now();clearTimeout(wt);wt=setTimeout(()=>{DB.doc('live/state').set({s:JSON.stringify(S),by:ME,at:lastAt}).then(()=>{$('sync').textContent='Live: synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}).catch(()=>{$('sync').textContent='Could not sync: changes saved on this device only'})},300)}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -323,7 +330,18 @@ $('ord').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S.o
 $('balance').onclick=()=>{const se=season(),avg=x=>se[x].g?se[x].m/se[x].g:0,idx=x=>S.order.indexOf(x);S.order=S.order.slice().sort((a,b)=>avg(a)-avg(b)||idx(a)-idx(b));S.step=0;save();render();tick();$('balance').textContent='Balanced ✓';setTimeout(()=>{$('balance').textContent='Balance order from past games'},2000)};
 $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
 let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
-render();tick();if(location.hash==='#season')show('season');
+render();tick();
+{const m=/^#live-([a-z0-9]{6,16})$/.exec(location.hash);try{if(m){localStorage.setItem('gd-room',m[1]);history.replaceState(null,'',location.pathname)}ROOM=localStorage.getItem('gd-room')}catch(e){ROOM=m?m[1]:null}}
+function liveUI(){const can=!(window.claude&&window.claude.use);$('liveBox').hidden=!can;$('liveStart').hidden=!!ROOM;$('liveOn').hidden=!ROOM;if(ROOM){$('liveCode').textContent=ROOM.toUpperCase();$('liveLink').value=location.origin+location.pathname+'#live-'+ROOM}}
+function relaySub(){if(ES){ES.close();ES=null}if(!ROOM)return;try{ES=new EventSource('https://ntfy.sh/tt-gameday-'+ROOM+'/sse?since=2h');
+  ES.onopen=()=>{$('sync').textContent='Live: connected'};
+  ES.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;const d=JSON.parse(m.message);if(d.by===ME||d.at<=lastAt)return;lastAt=d.at;Object.assign(S,d.s);try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();tick();$('sync').textContent='Live: updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(x){}};
+  ES.onerror=()=>{$('sync').textContent='Live: reconnecting…'}}catch(e){$('sync').textContent='Live sharing not available on this browser'}}
+$('liveStart').onclick=()=>{ROOM=Math.random().toString(36).slice(2,10);try{localStorage.setItem('gd-room',ROOM)}catch(e){}liveUI();relaySub();lastAt=Date.now();relayPub()};
+$('liveStop').onclick=()=>{ROOM=null;try{localStorage.removeItem('gd-room')}catch(e){}if(ES)ES.close();ES=null;liveUI();$('sync').textContent='Saved on this device'};
+$('liveCopy').onclick=()=>{const v=$('liveLink').value;try{navigator.clipboard.writeText(v).then(()=>{$('liveCopy').textContent='Copied!'},()=>{$('liveLink').select()})}catch(e){$('liveLink').select()}setTimeout(()=>{$('liveCopy').textContent='Copy link'},2000)};
+setTimeout(()=>{liveUI();if(ROOM&&!(window.claude&&window.claude.use))relaySub()},0);
+if(location.hash==='#season')show('season');
 if(window.claude&&window.claude.use){window.claude.use('db').then(db=>{if(!db){$('sync').textContent='Saved on this device (sign in to Claude to share live)';return}
   DB=db;$('sync').textContent='Live: connecting…';
   db.doc('live/state').onSnapshot(sn=>{if(!sn.exists){$('sync').textContent='Live: ready. Changes here show up for Coach Cameron too.';return}
