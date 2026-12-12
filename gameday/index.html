@@ -52,6 +52,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .game b{font-size:18px}.game .small{display:block}
 select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
 .focus{margin-top:10px;background:var(--acc2);border-radius:12px;padding:10px 12px}.focus b{font-size:14px}.focus ul{margin:4px 0 0;padding-left:18px;font-size:15px}.focus .small{font-size:12px}
+.jn{font-weight:500;opacity:.6;font-size:.85em}
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
 .live{margin-top:8px}.live input{font:inherit;font-size:14px;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);margin-top:4px}
 </style>
@@ -219,6 +220,7 @@ td b{color:var(--acc)}
 <script>
 {
 const ROSTER=["Amelia","Andie","Eva","Evelyn","Jovie","Remmi","Riley","Sophie","Soraya"];
+const JER={Andie:1,Riley:2,Remmi:3,Eva:4,Jovie:5,Sophie:6,Soraya:7,Evelyn:8,Amelia:9};const jn=x=>JER[x]?' <span class="jn">#'+JER[x]+'</span>':'';
 const SHIFTS=[["1st half","20:00–15:00"],["1st half","15:00–10:00"],["1st half","10:00–5:00"],["1st half","5:00–0:00"],["2nd half","20:00–15:00"],["2nd half","15:00–10:00"],["2nd half","10:00–5:00"],["2nd half","5:00–0:00"]];
 const K='gd-rotation-v1';
 const GAMES=[["2026-12-05","10:30 AM","Coach Bigelow",1,"White"],["2026-12-12","10:00 AM","Coach Mendezona",2,"Blue"],["2027-01-09","9:30 AM","Coach Bigelow",1,"Blue"],["2027-01-16","10:00 AM","Coach Mendezona",2,"White"],["2027-01-23","10:30 AM","Coach Gascoigne",1,"White"],["2027-01-30","9:30 AM","Coach Gascoigne",1,"Blue"],["2027-02-06","10:00 AM","Coach Noriega",2,"White"],["2027-02-20","9:30 AM","Coach Mallapragada",1,"Blue"]];
@@ -238,9 +240,11 @@ const G=()=>{const g=GAMES[S.info.g]||GAMES[0];return {n:(S.info.g||0)+1,date:g[
 const GOOD=['Hustle','Passing','Spacing','Communication','Rebounding','Defense','Shooting','Sportsmanship'];
 const WORK=['Passing','Spacing','Moving without the ball','Communication','Rebounding','Defense: stance','Hustle back to pick-up line','Inbounding','Dribbling','Shooting form','Free throws','Listening'];
 const fmtD=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-let S={ready:false,fb:{},notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:300,run:false,at:0},order:["Remmi","Riley","Sophie","Soraya","Jovie","Amelia","Andie","Eva","Evelyn"],here:ROSTER.slice(),step:0};
+let S={ready:false,fb:{},notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:300,run:false,at:0},order:["Riley","Sophie","Soraya","Amelia","Evelyn","Remmi","Jovie","Andie","Eva"],here:ROSTER.slice(),step:0};
 try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&Array.isArray(v.order))S=Object.assign(S,v)}catch(e){}
-ROSTER.forEach(n=>{if(!S.order.includes(n))S.order.push(n)});if(typeof S.info.g!=='number')S.info={g:autoGame()};
+ROSTER.forEach(n=>{if(!S.order.includes(n))S.order.push(n)});
+if(!S.games.some(g=>g.g===0)){const m1={};ROSTER.forEach(x=>m1[x]=20);['Andie','Jovie','Eva','Remmi'].forEach(x=>m1[x]=25);S.games.unshift({title:'Game 1 · vs Coach Bigelow',g:0,date:'2026-12-05',opp:'Coach Bigelow',score:{us:7,them:17},mins:m1,ib:{},ft:{},fb:{},saved:Date.parse('2026-12-05T20:00:00Z'),
+ text:'Game 1: Sat, Dec 5 10:30 AM vs Coach Bigelow, Court 1 (White jerseys)\nFinal: 7 to 17\nShift 1: Andie, Jovie, Eva, Remmi, Sophie\nShift 2: Riley, Amelia, Soraya, Evelyn, Andie\nMinutes (from the rotation): Andie, Jovie, Eva, Remmi 25; Riley, Amelia, Soraya, Evelyn, Sophie 20\nInbound wristbands: not used this game\nEntered from the paper game sheet'})}if(typeof S.info.g!=='number')S.info={g:autoGame()};
 const ME=Math.random().toString(36).slice(2);let DB=null,wt=null,lastAt=0;
 let ROOM=null,rt2=null,ES=null;
 const liveState=()=>{const o={};['order','here','step','t','sc','ft','info','notes','fb'].forEach(k=>o[k]=S[k]);return o};
@@ -281,7 +285,7 @@ function render(){
    {const w=c.filter(x=>x[0]!=='ok').length;$('foldBeforeSum').textContent=fp.length+' here · '+(w?w+' to check':'all set');$('foldBefore').classList.toggle('ok',!!S.ready);$('preTitle').textContent=S.ready?'✓ Lineup locked':'1 · Pre-game check';$('lockIn').textContent=S.ready?'Update lineup':'Lock in lineup';$('foldFullSum').textContent=fp.length?Math.min(...v2)+'–'+Math.max(...v2)+' min each':'';}$('checks').innerHTML=c.map(x=>'<li class="'+x[0]+'"><i>'+(x[0]==='ok'?'✓':'!')+'</i><span>'+esc(x[1])+'</span></li>').join('');
    const se=season(),ng=S.games.filter(g=>g.mins).length,rows=S.order.filter(x=>se[x].g||S.here.includes(x));
    $('seasonnote').textContent=ng?ng+' saved game'+(ng>1?'s':'')+' on this phone. Balance puts the lowest average minutes first so they get the extra 5; inbound turns also favor whoever has had fewest.':'No saved games yet. After today, Balance uses these totals to set up the next game.';
-   $('stb').innerHTML=rows.map(x=>{const t=se[x];return '<tr><td>'+esc(x)+'</td><td>'+t.g+'</td><td>'+t.m+'</td><td>'+(t.g?Math.round(t.m/t.g):'–')+'</td><td>'+t.ib+'</td><td>'+(t.fta?t.ft+'/'+t.fta:'–')+'</td></tr>'}).join('')}
+   $('stb').innerHTML=rows.map(x=>{const t=se[x];return '<tr><td>'+esc(x)+jn(x)+'</td><td>'+t.g+'</td><td>'+t.m+'</td><td>'+(t.g?Math.round(t.m/t.g):'–')+'</td><td>'+t.ib+'</td><td>'+(t.fta?t.ft+'/'+t.fta:'–')+'</td></tr>'}).join('')}
   $('us').textContent=S.sc.us;$('them').textContent=S.sc.them;
   $('fbGood').innerHTML=GOOD.map(x=>'<label><input type="checkbox" data-fb="g:'+esc(x)+'"'+(S.fb['g:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
   $('fbWork').innerHTML=WORK.map(x=>'<label><input type="checkbox" data-fb="w:'+esc(x)+'"'+(S.fb['w:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
@@ -291,13 +295,13 @@ function render(){
    if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
    if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
   $('games').innerHTML=S.games.length?S.games.slice().reverse().map((g,i)=>'<details><summary>'+esc(g.title)+'</summary><pre>'+esc(g.text)+'</pre><button data-c="'+(S.games.length-1-i)+'">Copy</button> <button data-del="'+(S.games.length-1-i)+'">Delete</button></details>').join(''):'<p class="small" style="margin:0">No saved games yet.</p>';
-  $('court').innerHTML=cur.on.map(x=>cur.ib.includes(x)?'<li class="ib">'+esc(x)+'<span class="tag">Inbound · 2 bands</span></li>':'<li>'+esc(x)+'</li>').join('')||'<li>Tap who\'s here below</li>';
+  $('court').innerHTML=cur.on.map(x=>cur.ib.includes(x)?'<li class="ib">'+esc(x)+jn(x)+'<span class="tag">Inbound · 2 bands</span></li>':'<li>'+esc(x)+jn(x)+'</li>').join('')||'<li>Tap who\'s here below</li>';
   if(nx){const inn=nx.on.filter(x=>!cur.on.includes(x)),out=cur.on.filter(x=>!nx.on.includes(x));
     $('next').innerHTML=(s===3?'<b>Halftime next:</b> free throws, switch baskets.<br>':'')+(inn.length?'<b>Going in:</b> '+inn.map(esc).join(', ')+'<br><b>Coming out:</b> '+out.map(esc).join(', ')+'<br>':'')+'<b>Next inbounders:</b> '+nx.ib.map(esc).join(' &amp; ')}
   else $('next').innerHTML='<b>Last shift.</b> Then handshake line and team cheer.';
   $('back').disabled=s===0;$('fwd').textContent=s===7?'Done':'Next shift';$('fwd').disabled=s===7;
 
-  $('here').innerHTML=ROSTER.map(n=>'<button aria-pressed="'+S.here.includes(n)+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
+  $('here').innerHTML=ROSTER.map(n=>'<button aria-pressed="'+S.here.includes(n)+'" data-n="'+esc(n)+'">'+esc(n)+jn(n)+'</button>').join('');
   const n=S.here.length,m={};S.here.forEach(x=>m[x]=0);P.forEach(r=>r.on.forEach(x=>m[x]+=5));
   const v=Object.values(m);
   $('sum').textContent=n?n+' here · 5 on the court, '+Math.max(0,n-5)+' on the bench · minutes '+Math.min(...v)+'–'+Math.max(...v)+' of 40':'Nobody selected yet.';
