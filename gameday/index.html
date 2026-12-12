@@ -24,7 +24,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 </head>
 <body>
 <main>
-<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h1>Game day</h1><p class="small" style="margin:2px 0 0">Two 20-min halves · sub every 5 min · two inbounders wear two bands</p></div><button class="mini" id="toSeason">Season</button></header>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1>Game day</h1><button class="mini" id="toSeason">Season</button></header>
 
 <style>
 #now{border:2px solid var(--acc)}
@@ -51,7 +51,17 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .game{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .game b{font-size:18px}.game .small{display:block}
 select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
-.focus{margin-top:10px;background:var(--acc2);border-radius:12px;padding:10px 12px}.focus b{font-size:14px}.focus ul{margin:4px 0 0;padding-left:18px;font-size:15px}.focus .small{font-size:12px}
+#foldGame summary .gs{display:flex;flex-direction:column;gap:2px;min-width:0}
+#foldGame summary .gs b{font-size:18px;line-height:1.2}
+#foldGame summary .small{margin:0;text-align:left;display:block}
+.pill{margin-left:auto;flex:none;font-size:12px;font-weight:700;color:#fff;background:var(--ok);border-radius:999px;padding:3px 9px}
+.gdet{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}
+.gdet dt{color:var(--dim);font-weight:600}.gdet dd{margin:0}
+.gdet a{color:inherit}
+.gfoot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.gfoot .sync{margin:0}
+.gpick{display:flex;align-items:center;gap:8px}
+.focus{margin-top:12px;background:var(--acc2);border-radius:12px;padding:10px 12px}.focus b{font-size:14px}.focus ul{margin:4px 0 0;padding-left:18px;font-size:15px}.focus .small{font-size:12px}
 .jn{font-weight:500;opacity:.6;font-size:.85em}
 .sync{font-size:13px;color:var(--dim);margin-top:6px}
 .live{margin-top:8px}.live input{font:inherit;font-size:14px;width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);margin-top:4px}
@@ -127,13 +137,18 @@ td b{color:var(--acc)}
 #finPanel[hidden]{display:none}
 .finish{width:100%;min-height:56px;font-size:18px}
 </style>
-<section class="card">
-  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span><span class="small" id="gaddr"></span></div>
-  <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
+<details class="card fold" id="foldGame">
+  <summary><div class="gs"><b id="gtitle"></b><span class="small" id="gsub"></span></div><span class="pill" id="gLive" hidden>Live</span></summary>
+  <div class="fbody">
+  <dl class="gdet" id="gdet"></dl>
   <div class="focus" id="focus"></div>
-  <div class="sync" id="sync">Saved on this device</div>
-  <div class="live" id="liveBox" hidden><button id="liveStart">Start live sharing with Cameron</button><div id="liveOn" hidden><span class="small">Live code <b id="liveCode"></b>. Text Cameron this link:</span><input id="liveLink" readonly aria-label="Live link"><div class="row" style="margin-top:6px"><button id="liveCopy">Copy link</button><button id="liveStop">Stop sharing</button></div></div></div>
-</section>
+  <div class="gfoot">
+   <div class="live" id="liveBox" hidden><button id="liveStart">Start live sharing</button><div id="liveOn" hidden><div class="small">Live sharing on · code <b id="liveCode"></b></div><input id="liveLink" readonly aria-label="Live link"><div class="row" style="margin-top:6px"><button id="liveCopy">Copy link</button><button id="liveStop">Stop sharing</button></div></div></div>
+   <div class="sync" id="sync">Saved on this device</div>
+   <label class="small gpick">Switch game <select id="gsel" aria-label="Pick the game"></select></label>
+  </div>
+  </div>
+</details>
 <details class="card fold" id="foldBefore"><summary><span class="ft2" id="preTitle">1 · Pre-game check</span><span class="small" id="foldBeforeSum"></span></summary><div class="fbody"><h3>Who's here?</h3>
   <div class="chips" id="here"></div>
   <p class="small" id="sum" style="margin:10px 0 0"></p>
@@ -290,7 +305,8 @@ function render(){
   $('fbGood').innerHTML=GOOD.map(x=>'<label><input type="checkbox" data-fb="g:'+esc(x)+'"'+(S.fb['g:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
   $('fbWork').innerHTML=WORK.map(x=>'<label><input type="checkbox" data-fb="w:'+esc(x)+'"'+(S.fb['w:'+x]?' checked':'')+'>'+esc(x)+'</label>').join('');
   renderSeason();
-  {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp;$('gsub').textContent=fmtD(g.date)+' · '+g.time+' tip-off · arrive by '+arrive(g.time)+' · Court '+g.court+' · '+g.jer+' jerseys';$('gaddr').textContent=ADDR;
+  {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp.replace(/^Coach /,'');$('gsub').textContent=g.time.replace(' AM','').replace(' PM','')+' · Court '+g.court+' · '+g.jer;
+   $('gdet').innerHTML='<dt>Date</dt><dd>'+esc(fmtD(g.date))+'</dd><dt>Arrive</dt><dd>'+esc(arrive(g.time))+'</dd><dt>Tip-off</dt><dd>'+esc(g.time)+'</dd><dt>Court</dt><dd>'+g.court+' · '+esc(g.jer)+' jerseys</dd><dt>Where</dt><dd><a href="https://maps.apple.com/?q='+encodeURIComponent(ADDR)+'" target="_blank" rel="noopener">'+esc(ADDR)+'</a></dd>';
    {const F=FOCUS[S.info.g]||FOCUS[FOCUS.length-1];$('focus').innerHTML=F.pts.length?'<b>Remind the kids</b> <span class="small">from '+esc(F.src)+'</span><ul>'+F.pts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<b>Remind the kids</b><div class="small">Focus points will come from that week\'s practice.</div>'}
    if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
    if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
@@ -356,7 +372,7 @@ $('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));sav
 let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to submit';rt=setTimeout(()=>{rt=null;b.textContent='Submit game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Submit game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),g:S.info.g,fb:Object.assign({},S.fb),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});$('finPanel').hidden=true;$('finBtn').hidden=false;S.sc={us:0,them:0};S.notes='';S.fb={};S.ready=false;$('foldBefore').open=true;setTimeout(()=>show('season'),0);S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
 render();tick();
 {const m=/^#live-([a-z0-9]{6,16})$/.exec(location.hash);try{if(m){localStorage.setItem('gd-room',m[1]);history.replaceState(null,'',location.pathname)}ROOM=localStorage.getItem('gd-room')}catch(e){ROOM=m?m[1]:null}}
-function liveUI(){const can=!(window.claude&&window.claude.use);$('liveBox').hidden=!can;$('liveStart').hidden=!!ROOM;$('liveOn').hidden=!ROOM;if(ROOM){$('liveCode').textContent=ROOM.toUpperCase();$('liveLink').value=location.origin+location.pathname+'#live-'+ROOM}}
+function liveUI(){const can=!(window.claude&&window.claude.use);$('liveBox').hidden=!can;$('liveStart').hidden=!!ROOM;$('liveOn').hidden=!ROOM;$('gLive').hidden=!ROOM;if(ROOM){$('liveCode').textContent=ROOM.toUpperCase();$('liveLink').value=location.origin+location.pathname+'#live-'+ROOM}}
 function relaySub(){if(ES){ES.close();ES=null}if(!ROOM)return;try{ES=new EventSource('https://ntfy.sh/tt-gameday-'+ROOM+'/sse?since=2h');
   ES.onopen=()=>{$('sync').textContent='Live: connected'};
   ES.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;const d=JSON.parse(m.message);if(d.by===ME||d.at<=lastAt)return;lastAt=d.at;Object.assign(S,d.s);try{localStorage.setItem(K,JSON.stringify(S))}catch(x){}render();tick();$('sync').textContent='Live: updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(x){}};
@@ -374,6 +390,7 @@ if(window.claude&&window.claude.use){window.claude.use('db').then(db=>{if(!db){$
     try{const v=JSON.parse(d.s);if(v&&Array.isArray(v.order)){S=Object.assign(S,v);lastAt=d.at;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render();tick()}}catch(e){}},
     ()=>{$('sync').textContent='Saved on this device (live sync unavailable)'})}).catch(()=>{})}
 }
+{const fg=document.getElementById('foldGame');let o='1';try{o=localStorage.getItem('gd-fold-game')??'1'}catch(e){}fg.open=o==='1';fg.addEventListener('toggle',()=>{try{localStorage.setItem('gd-fold-game',fg.open?'1':'0')}catch(e){}})}
 </script>
 </body>
 </html>
