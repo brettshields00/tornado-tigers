@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game day</title>
+<meta name="claude:search" content="A game-day app with a score tracker, saved game records and a substitution planner for a youth basketball team. Tap which players showed up and it builds eight five-minute shifts across two 20-minute halves with equal playing time, picks two inbound passers each shift, and steps through who is on the court with Next and Back buttons. Includes a 5-minute shift countdown, a shift picker and a halftime free-throw tracker. Phone-first, big type, like a coach's clipboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#15120f);--card:light-dark(#fff,#211c18);--ink:light-dark(#1c1410,#f3ece4);--dim:light-dark(#6b5f55,#b3a698);--line:light-dark(#e3ddd4,#3a322b);--acc:#d9620c;--acc2:light-dark(#fde9d8,#3d2612);--ok:light-dark(#1d7a45,#5fd093)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px;display:grid;gap:14px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 0;font-weight:800}h2{font-size:18px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.small{color:var(--dim);font-size:14px}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h1>Game day</h1><p class="small" style="margin:2px 0 0">Two 20-min halves · sub every 5 min · two inbounders wear two bands</p></div><button class="mini" id="reset">Save &amp; new game</button></header>
+
+<style>
+#now{border:2px solid var(--acc)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.when{font-size:26px;font-weight:800;line-height:1.1}.when span{color:var(--acc)}
+.mini{min-height:40px;padding:4px 12px;font-size:14px;flex:none}
+.shifts{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
+.shifts button{min-height:40px;padding:0;font-size:15px}
+.shifts button.h2{border-left:3px solid var(--acc)}
+.shifts button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.timer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.clock{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.clock.up{color:var(--acc);animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.3}}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.court{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.court li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:22px;font-weight:700;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.court li.ib{background:var(--acc2)}
+.tag{font-size:13px;font-weight:700;color:var(--acc);white-space:nowrap}
+.next{margin-top:12px;font-size:15px}.next b{font-weight:700}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}
+.nav button{min-height:56px;font-size:18px}
+</style>
+<style>
+.game{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.game b{font-size:18px}.game .small{display:block}
+select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card);color:var(--ink)}
+.sync{font-size:13px;color:var(--dim);margin-top:6px}
+</style>
+<section class="card">
+  <div class="game"><div><b id="gtitle"></b><span class="small" id="gsub"></span></div>
+  <label class="small">Game <select id="gsel" aria-label="Pick the game"></select></label></div>
+  <div class="sync" id="sync">Saved on this device</div>
+</section>
+
+<section class="card" id="now" aria-live="polite">
+  <div class="top"><div class="when" id="when"></div></div>
+  <div class="shifts" id="shifts" role="group" aria-label="Jump to shift"></div>
+  <div class="timer"><div><div class="clock" id="clock">5:00</div><div class="small" id="half"></div></div>
+    <div class="tbtns"><button class="p" id="go">Start</button><button id="t5">Reset 5:00</button></div></div>
+  <ul class="court" id="court"></ul>
+  <div class="next" id="next"></div>
+  <div class="nav"><button id="back">Back</button><button class="p" id="fwd">Next shift</button></div>
+</section>
+
+
+
+<style>
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.team .n{font-size:13px;color:var(--dim);font-weight:600}
+.team .v{font-size:48px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.team .b{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px}
+.team .b button{min-height:48px;padding:0;font-size:18px}
+textarea{font:inherit;font-size:16px;width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink);margin-top:10px}
+</style>
+<section class="card">
+  <div class="score">
+    <div class="team"><div class="n">Us</div><div class="v" id="us">0</div><div class="b"><button data-t="us" data-v="-1" aria-label="Us minus one">−1</button><button class="p" data-t="us" data-v="1">+1</button></div></div>
+    <div class="team"><div class="n">Them</div><div class="v" id="them">0</div><div class="b"><button data-t="them" data-v="-1" aria-label="Them minus one">−1</button><button data-t="them" data-v="1">+1</button></div></div>
+  </div>
+  <textarea id="notes" placeholder="Game notes: what worked, what to practice next"></textarea>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-weight:600}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+<section class="card">
+  <h2>Who's here?</h2>
+  <div class="chips" id="here"></div>
+  <p class="small" id="sum" style="margin:10px 0 0"></p>
+</section>
+
+<style>
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:15px}
+.checks li i{font-style:normal;font-weight:800;width:1.2em;flex:none}
+.checks li.ok i{color:var(--ok)}.checks li.warn i{color:var(--acc)}
+.season td:nth-child(n+2),.season th:nth-child(n+2){text-align:right}
+</style>
+<section class="card">
+  <h2>Pre-flight check</h2>
+  <ul class="checks" id="checks"></ul>
+  <h2 style="margin-top:16px">Season so far</h2>
+  <p class="small" style="margin:0 0 6px" id="seasonnote"></p>
+  <div class="scroll"><table class="season"><thead><tr><th>Player</th><th>Games</th><th>Min</th><th>Avg</th><th>Inbound</th><th>FT</th></tr></thead><tbody id="stb"></tbody></table></div>
+  <div class="row"><button class="p" id="balance">Balance order from past games</button></div>
+</section>
+
+<style>
+.ord{list-style:none;padding:0;margin:0;display:grid;gap:6px;counter-reset:n}
+.ord li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--bg)}
+.ord li::before{counter-increment:n;content:counter(n);font-weight:800;color:var(--acc);width:1.4em}
+.ord li span{flex:1;font-weight:600}.ord li.out{opacity:.45}
+.ord button{min-height:40px;min-width:44px;padding:4px 10px}
+</style>
+<section class="card">
+  <h2>Order</h2>
+  <p class="small" style="margin:0 0 10px">The first players in the order get the extra 5 minutes when minutes can't split evenly. Move last game's 20-minute kids to the top.</p>
+  <ol class="ord" id="ord"></ol>
+  <div class="row"><button id="rotate">Move top 4 to the bottom</button></div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--dim);font-weight:600}
+tr.cur td{background:var(--acc2)}
+td b{color:var(--acc)}
+.mins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:12px}
+.mins div{background:var(--bg);border-radius:10px;padding:6px 10px;display:flex;justify-content:space-between;font-size:14px}
+</style>
+<section class="card">
+  <h2>Full game</h2>
+  <div class="scroll"><table><thead><tr><th>Shift</th><th>On the court</th><th>Inbound</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="mins" id="mins"></div>
+</section>
+
+<style>
+.ft{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.ft li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:10px;background:var(--bg)}
+.ft li span{flex:1;font-weight:600}
+.ft button{min-height:40px;padding:4px 12px}
+.ft button.m[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.ft button.x[aria-pressed=true]{background:var(--dim);border-color:var(--dim);color:#fff}
+.hist{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--dim)}
+</style>
+<section class="card">
+  <h2>Halftime free throws</h2>
+  <p class="small" id="ftsum" style="margin:0 0 10px"></p>
+  <ul class="ft" id="ftl"></ul>
+</section>
+<style>
+.games{display:grid;gap:8px}
+.games details{background:var(--bg);border-radius:12px;padding:8px 12px}
+.games summary{cursor:pointer;font-weight:700;min-height:32px}
+.games pre{white-space:pre-wrap;font:14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;margin:8px 0}
+</style>
+<section class="card">
+  <h2>Saved games</h2>
+  <p class="small" style="margin:0 0 10px">Saved on this phone when you tap Save &amp; new game. Use Copy to keep a copy anywhere else (text it to yourself, or paste it to Claude).</p>
+  <div class="games" id="games"></div>
+  <p class="small" id="copymsg" style="margin:8px 0 0"></p>
+</section>
+</main>
+
+<script>
+{
+const ROSTER=["Amelia","Andie","Eva","Evelyn","Jovie","Remmi","Riley","Sophie","Soraya"];
+const SHIFTS=[["1st half","20:00–15:00"],["1st half","15:00–10:00"],["1st half","10:00–5:00"],["1st half","5:00–0:00"],["2nd half","20:00–15:00"],["2nd half","15:00–10:00"],["2nd half","10:00–5:00"],["2nd half","5:00–0:00"]];
+const K='gd-rotation-v1';
+const GAMES=[["2026-12-05","10:30 AM","Coach Bigelow",1,"White"],["2026-12-12","10:00 AM","Coach Mendezona",2,"Blue"],["2027-01-09","9:30 AM","Coach Bigelow",1,"Blue"],["2027-01-16","10:00 AM","Coach Mendezona",2,"White"],["2027-01-23","10:30 AM","Coach Gascoigne",1,"White"],["2027-01-30","9:30 AM","Coach Gascoigne",1,"Blue"],["2027-02-06","10:00 AM","Coach Noriega",2,"White"],["2027-02-20","9:30 AM","Coach Mallapragada",1,"Blue"]];
+const autoGame=()=>{const t=today();const i=GAMES.findIndex(g=>g[0]>=t);return i<0?GAMES.length-1:i};
+const G=()=>{const g=GAMES[S.info.g]||GAMES[0];return {n:(S.info.g||0)+1,date:g[0],time:g[1],opp:g[2],court:g[3],jer:g[4]}};
+const fmtD=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+let S={notes:'',sc:{us:0,them:0},info:{},games:[],ft:{},hist:[],t:{left:300,run:false,at:0},order:["Remmi","Riley","Sophie","Soraya","Jovie","Amelia","Andie","Eva","Evelyn"],here:ROSTER.slice(),step:0};
+try{const v=JSON.parse(localStorage.getItem(K)||'null');if(v&&Array.isArray(v.order))S=Object.assign(S,v)}catch(e){}
+ROSTER.forEach(n=>{if(!S.order.includes(n))S.order.push(n)});if(typeof S.info.g!=='number')S.info={g:autoGame()};
+const ME=Math.random().toString(36).slice(2);let DB=null,wt=null,lastAt=0;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+  if(DB){lastAt=Date.now();clearTimeout(wt);wt=setTimeout(()=>{DB.doc('live/state').set({s:JSON.stringify(S),by:ME,at:lastAt}).then(()=>{$('sync').textContent='Live: synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}).catch(()=>{$('sync').textContent='Could not sync: changes saved on this device only'})},300)}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function season(){const t={};ROSTER.forEach(x=>t[x]={g:0,m:0,ib:0,ft:0,fta:0});S.games.forEach(g=>{if(!g.mins)return;Object.keys(g.mins).forEach(x=>{if(!t[x])return;t[x].g++;t[x].m+=g.mins[x];t[x].ib+=(g.ib||{})[x]||0;if(g.ft&&g.ft[x]){t[x].fta++;if(g.ft[x]==='m')t[x].ft++}})});return t}
+function plan(){
+  const p=S.order.filter(n=>S.here.includes(n)),n=p.length,ib={},se=season(),lo=p.length?Math.min(...p.map(y=>se[y].ib)):0;p.forEach(x=>ib[x]=se[x].ib-lo);
+  return SHIFTS.map((sh,s)=>{
+    let on;
+    if(n<=5)on=p.slice();else{const st=(s*5)%n;on=[0,1,2,3,4].map(k=>p[(st+k)%n])}
+    const pick=on.map((x,i)=>[x,i]).sort((a,b)=>ib[a[0]]-ib[b[0]]||a[1]-b[1]).slice(0,Math.min(2,on.length)).map(a=>a[0]);
+    pick.forEach(x=>ib[x]++);
+    return {on,ib:pick,off:p.filter(x=>!on.includes(x))};
+  });
+}
+
+function render(){
+  const P=plan(),s=Math.min(S.step,7),cur=P[s],nx=P[s+1];
+  $('when').innerHTML=esc(SHIFTS[s][0])+' <span>'+esc(SHIFTS[s][1])+'</span>';
+  $('shifts').innerHTML=SHIFTS.map((x,i)=>'<button data-s="'+i+'" class="'+(i>3?'h2':'')+'" aria-current="'+(i===s)+'" aria-label="Shift '+(i+1)+', '+x[0]+' '+x[1]+'">'+(i+1)+'</button>').join('');const fp=S.order.filter(x=>S.here.includes(x)),made=fp.filter(x=>S.ft[x]==='m').length,took=fp.filter(x=>S.ft[x]).length;$('ftsum').textContent=took?made+' of '+took+' made · tap Made or Missed for each player':'One each at halftime, in this order. Tap Made or Missed.';$('ftl').innerHTML=fp.map((x,i)=>'<li><span>'+(i+1)+'. '+esc(x)+'</span><button class="m" data-f="m" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='m')+'">Made</button><button class="x" data-f="x" data-p="'+esc(x)+'" aria-pressed="'+(S.ft[x]==='x')+'">Missed</button></li>').join('');{const fp=S.order.filter(x=>S.here.includes(x)),mq={};fp.forEach(x=>mq[x]=0);P.forEach(r=>r.on.forEach(x=>mq[x]+=5));const v2=fp.map(x=>mq[x]),c=[];
+   let dbl=[];P.forEach((r,i)=>{r.off.forEach(x=>{if(i>0&&P[i-1].off.includes(x)&&!dbl.includes(x))dbl.push(x)})});
+   const ibc={};fp.forEach(x=>ibc[x]=0);P.forEach(r=>r.ib.forEach(x=>ibc[x]++));const iv=fp.map(x=>ibc[x]);
+   c.push(fp.length>=5?['ok',fp.length+' players here, enough for 5 on the court']:['warn','Only '+fp.length+' here: everyone plays the whole game']);
+   if(fp.length){c.push(Math.min(...v2)>=20?['ok','Everyone plays at least 20 minutes (league minimum)']:['warn','Someone is under 20 minutes']);
+   c.push(Math.max(...v2)-Math.min(...v2)<=5?['ok','Minutes within 5 of each other ('+Math.min(...v2)+'–'+Math.max(...v2)+')']:['warn','Minutes spread is more than 5']);
+   c.push(dbl.length?['warn','Sits twice in a row: '+dbl.join(', ')]:['ok','Nobody sits twice in a row']);
+   c.push(Math.max(...iv)-Math.min(...iv)<=1?['ok','Inbound turns even ('+Math.min(...iv)+'–'+Math.max(...iv)+' each)']:['warn','Inbound turns uneven']);
+   const se=season(),hi=Math.max(...v2),extra=fp.filter(x=>mq[x]===hi&&hi>Math.min(...v2)),avg=x=>se[x].g?se[x].m/se[x].g:0;
+   if(extra.length&&S.games.some(g=>g.mins)){const owed=fp.filter(x=>!extra.includes(x)&&avg(x)<Math.max(...extra.map(avg)));c.push(owed.length?['warn','Extra 5 min goes to '+extra.join(', ')+', but '+owed.join(', ')+' average less this season. Tap Balance.']:['ok','Extra 5 min goes to players who have averaged less this season'])}
+   {const g=G();c.push(['ok','Game '+g.n+': '+g.time+' vs '+g.opp+', Court '+g.court+', '+g.jer+' jerseys'])}}
+   $('checks').innerHTML=c.map(x=>'<li class="'+x[0]+'"><i>'+(x[0]==='ok'?'✓':'!')+'</i><span>'+esc(x[1])+'</span></li>').join('');
+   const se=season(),ng=S.games.filter(g=>g.mins).length,rows=S.order.filter(x=>se[x].g||S.here.includes(x));
+   $('seasonnote').textContent=ng?ng+' saved game'+(ng>1?'s':'')+' on this phone. Balance puts the lowest average minutes first so they get the extra 5; inbound turns also favor whoever has had fewest.':'No saved games yet. After today, Balance uses these totals to set up the next game.';
+   $('stb').innerHTML=rows.map(x=>{const t=se[x];return '<tr><td>'+esc(x)+'</td><td>'+t.g+'</td><td>'+t.m+'</td><td>'+(t.g?Math.round(t.m/t.g):'–')+'</td><td>'+t.ib+'</td><td>'+(t.fta?t.ft+'/'+t.fta:'–')+'</td></tr>'}).join('')}
+  $('us').textContent=S.sc.us;$('them').textContent=S.sc.them;
+  {const g=G();$('gtitle').textContent='Game '+g.n+' · vs '+g.opp;$('gsub').textContent=fmtD(g.date)+' · '+g.time+' · Senior & Community Center, Court '+g.court+' · '+g.jer+' jerseys';
+   if(!$('gsel').options.length)$('gsel').innerHTML=GAMES.map((x,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(fmtD(x[0]))+'</option>').join('');$('gsel').value=String(S.info.g);
+   if(document.activeElement!==$('notes'))$('notes').value=S.notes||''}
+  $('games').innerHTML=S.games.length?S.games.slice().reverse().map((g,i)=>'<details><summary>'+esc(g.title)+'</summary><pre>'+esc(g.text)+'</pre><button data-c="'+(S.games.length-1-i)+'">Copy</button> <button data-del="'+(S.games.length-1-i)+'">Delete</button></details>').join(''):'<p class="small" style="margin:0">No saved games yet.</p>';
+  $('court').innerHTML=cur.on.map(x=>cur.ib.includes(x)?'<li class="ib">'+esc(x)+'<span class="tag">Inbound · 2 bands</span></li>':'<li>'+esc(x)+'</li>').join('')||'<li>Tap who\'s here below</li>';
+  if(nx){const inn=nx.on.filter(x=>!cur.on.includes(x)),out=cur.on.filter(x=>!nx.on.includes(x));
+    $('next').innerHTML=(s===3?'<b>Halftime next:</b> free throws, switch baskets.<br>':'')+(inn.length?'<b>Going in:</b> '+inn.map(esc).join(', ')+'<br><b>Coming out:</b> '+out.map(esc).join(', ')+'<br>':'')+'<b>Next inbounders:</b> '+nx.ib.map(esc).join(' &amp; ')}
+  else $('next').innerHTML='<b>Last shift.</b> Then handshake line and team cheer.';
+  $('back').disabled=s===0;$('fwd').textContent=s===7?'Done':'Next shift';$('fwd').disabled=s===7;
+
+  $('here').innerHTML=ROSTER.map(n=>'<button aria-pressed="'+S.here.includes(n)+'" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
+  const n=S.here.length,m={};S.here.forEach(x=>m[x]=0);P.forEach(r=>r.on.forEach(x=>m[x]+=5));
+  const v=Object.values(m);
+  $('sum').textContent=n?n+' here · 5 on the court, '+Math.max(0,n-5)+' on the bench · minutes '+Math.min(...v)+'–'+Math.max(...v)+' of 40':'Nobody selected yet.';
+
+  $('ord').innerHTML=S.order.map((x,i)=>'<li class="'+(S.here.includes(x)?'':'out')+'"><span>'+esc(x)+'</span><button data-u="'+i+'" aria-label="Move '+esc(x)+' up"'+(i===0?' disabled':'')+'>↑</button><button data-d="'+i+'" aria-label="Move '+esc(x)+' down"'+(i===S.order.length-1?' disabled':'')+'>↓</button></li>').join('');
+
+  $('tb').innerHTML=P.map((r,i)=>'<tr class="'+(i===s?'cur':'')+'"><td style="white-space:nowrap"><b>'+(i+1)+'</b> <span class="small">'+(i<4?'1st ':'2nd ')+esc(SHIFTS[i][1].split('–')[0])+'</span></td><td>'+r.on.map(x=>r.ib.includes(x)?'<b>'+esc(x)+'</b>':esc(x)).join(', ')+'</td><td>'+r.ib.map(esc).join(' &amp; ')+'</td></tr>').join('');
+  $('mins').innerHTML=S.order.filter(x=>S.here.includes(x)).map(x=>'<div><span>'+esc(x)+'</span><b>'+m[x]+' min</b></div>').join('');
+}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function summary(){const P=plan(),fp=S.order.filter(x=>S.here.includes(x)),m={},ib={};fp.forEach(x=>{m[x]=0;ib[x]=0});P.forEach(r=>{r.on.forEach(x=>m[x]+=5);r.ib.forEach(x=>ib[x]++)});
+  const ft=fp.filter(x=>S.ft[x]),made=ft.filter(x=>S.ft[x]==='m');const gg=G(),opp=gg.opp,d=gg.date;
+  const title=d+' vs '+opp+' · '+S.sc.us+'–'+S.sc.them;
+  const L=['Game '+gg.n+': '+d+' '+gg.time+' vs '+opp+', Court '+gg.court+' ('+gg.jer+' jerseys)','Score (unofficial): Us '+S.sc.us+', Them '+S.sc.them,'Players: '+fp.length+' ('+fp.join(', ')+')','Absent: '+(S.order.filter(x=>!S.here.includes(x)).join(', ')||'none'),'',
+   'Playing time and inbound turns:'].concat(fp.map(x=>'  '+x+': '+m[x]+' min, inbound '+ib[x]+'x'+(S.ft[x]?', free throw '+(S.ft[x]==='m'?'MADE':'missed'):'')),['','Free throws: '+made.length+' of '+ft.length+' made'+(made.length?' ('+made.join(', ')+')':''),'','Shifts:'],
+   P.map((r,i)=>'  '+(i+1)+'. '+SHIFTS[i][0]+' '+SHIFTS[i][1]+': '+r.on.join(', ')+' | inbound: '+r.ib.join(' & ')),S.notes?['','Notes: '+S.notes]:[]);
+  return {title,text:L.join('\n'),d}}
+document.querySelector('.score').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;S.sc[t]=Math.max(0,S.sc[t]+(+b.dataset.v));save();render()};
+$('gsel').onchange=e=>{S.info={g:+e.target.value};save();render()};$('notes').oninput=e=>{S.notes=e.target.value;save()};
+$('games').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c){const t=S.games[+b.dataset.c].text;const ok=()=>{$('copymsg').textContent='Copied.'};try{navigator.clipboard.writeText(t).then(ok,()=>{$('copymsg').textContent='Copy blocked here: open the game and select the text instead.'})}catch(x){$('copymsg').textContent='Copy blocked here: select the text instead.'}}
+  if(b.dataset.del){if(b.textContent!=='Tap again'){b.textContent='Tap again';setTimeout(()=>{b.textContent='Delete'},3000);return}S.games.splice(+b.dataset.del,1);save();render()}};
+function left(){const t=S.t;return t.run?Math.max(0,t.left-(Date.now()-t.at)/1000):t.left}
+function tick(){const l=left(),m=Math.floor(Math.ceil(l)/60),sec=Math.ceil(l)%60;$('clock').textContent=m+':'+String(sec).padStart(2,'0');$('clock').classList.toggle('up',l<=0);
+  const s=Math.min(S.step,7),hl=(3-(s%4))*300+l,hm=Math.floor(Math.ceil(hl)/60);$('half').textContent=(s<4?'1st':'2nd')+' half clock about '+hm+':'+String(Math.ceil(hl)%60).padStart(2,'0');
+  $('go').textContent=S.t.run?'Pause':'Start';if(S.t.run&&l<=0&&!S.t.beeped){S.t.beeped=1;beep();save()}}
+let AC=null;function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.6)}catch(e){}}
+function setShift(i){const was=S.t.run;S.step=Math.max(0,Math.min(7,i));S.t={left:300,run:was,at:Date.now()};save();render();tick()}
+$('go').onclick=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(S.t.run){S.t={left:left(),run:false,at:0}}else{S.t={left:left()>0?left():300,run:true,at:Date.now()}}save();tick()};
+$('t5').onclick=()=>{S.t={left:300,run:false,at:0};save();tick()};
+$('shifts').onclick=e=>{const b=e.target.closest('button');if(b)setShift(+b.dataset.s)};
+$('ftl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p,v=b.dataset.f;S.ft[p]=S.ft[p]===v?undefined:v;save();render()};
+setInterval(tick,250);
+$('fwd').onclick=()=>setShift(S.step+1);
+$('back').onclick=()=>setShift(S.step-1);
+$('here').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;S.here=S.here.includes(n)?S.here.filter(x=>x!==n):S.here.concat(n);save();render()};
+$('ord').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=S.order;let i,j;if(b.dataset.u){i=+b.dataset.u;j=i-1}else{i=+b.dataset.d;j=i+1}[o[i],o[j]]=[o[j],o[i]];save();render()};
+$('balance').onclick=()=>{const se=season(),avg=x=>se[x].g?se[x].m/se[x].g:0,idx=x=>S.order.indexOf(x);S.order=S.order.slice().sort((a,b)=>avg(a)-avg(b)||idx(a)-idx(b));S.step=0;save();render();tick();$('balance').textContent='Balanced ✓';setTimeout(()=>{$('balance').textContent='Balance order from past games'},2000)};
+$('rotate').onclick=()=>{S.order=S.order.slice(4).concat(S.order.slice(0,4));save();render()};
+let rt=null;$('reset').onclick=()=>{const b=$('reset');if(!rt){b.textContent='Tap again to save';rt=setTimeout(()=>{rt=null;b.textContent='Save & new game'},3000);return}clearTimeout(rt);rt=null;b.textContent='Save & new game';const g=summary(),P2=plan(),fp2=S.order.filter(x=>S.here.includes(x)),mm={},ii={},ff={};fp2.forEach(x=>{mm[x]=0;ii[x]=0;if(S.ft[x])ff[x]=S.ft[x]});P2.forEach(r=>{r.on.forEach(x=>mm[x]+=5);r.ib.forEach(x=>ii[x]++)});S.games.push({title:g.title,text:g.text,saved:Date.now(),date:G().date,opp:G().opp,score:S.sc,mins:mm,ib:ii,ft:ff});S.sc={us:0,them:0};S.notes='';S.info={g:Math.min(GAMES.length-1,(S.info.g||0)+1)};S.ft={};S.step=0;S.t={left:300,run:false,at:0};save();render();tick();window.scrollTo(0,0)};
+render();tick();
+if(window.claude&&window.claude.use){window.claude.use('db').then(db=>{if(!db){$('sync').textContent='Saved on this device (sign in to Claude to share live)';return}
+  DB=db;$('sync').textContent='Live: connecting…';
+  db.doc('live/state').onSnapshot(sn=>{if(!sn.exists){$('sync').textContent='Live: ready. Changes here show up for Coach Cameron too.';return}
+    const d=sn.data();$('sync').textContent='Live: synced';if(d.by===ME||d.at<lastAt||sn.metadata&&sn.metadata.fromCache)return;
+    try{const v=JSON.parse(d.s);if(v&&Array.isArray(v.order)){S=Object.assign(S,v);lastAt=d.at;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render();tick()}}catch(e){}},
+    ()=>{$('sync').textContent='Saved on this device (live sync unavailable)'})}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
